@@ -1,0 +1,29 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Документация{% endblock %}
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">База знаний</p>
+    <h1>Документация</h1>
+    <form class="search-form" method="get">
+        <input name="q" value="{{ query }}" placeholder="Поиск по технике, версии или названию">
+        <button class="button primary" type="submit">Найти</button>
+    </form>
+</section>
+<section class="content-band">
+    <div class="table-list">
+        {% for document in documents %}
+            <a class="table-row" href="{{ document.file.url }}">
+                <span>
+                    <strong>{{ document.title }}</strong>
+                    <small>{{ document.description|default:"Документ" }}</small>
+                </span>
+                <span>{{ document.equipment_type|default:"Общее" }}</span>
+                <span>{{ document.version|default:"актуальная" }}</span>
+            </a>
+        {% empty %}
+            <p class="muted">Документы не найдены.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

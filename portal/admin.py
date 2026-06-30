@@ -1,0 +1,182 @@
+from django.contrib import admin
+from django.contrib.admin.sites import NotRegistered
+from django.contrib.auth.admin import UserAdmin
+from django.contrib.auth.models import User
+
+from .models import (
+    Department,
+    Document,
+    DocumentCategory,
+    Employee,
+    Enterprise,
+    Equipment,
+    GalleryAlbum,
+    GalleryImage,
+    NewsCategory,
+    NewsPost,
+    OperationLocation,
+    PortalSetting,
+    RepairSite,
+    RuntimeEntry,
+    ServiceRequest,
+    UsefulLink,
+    UserSiteAccess,
+)
+
+
+class UserSiteAccessInline(admin.StackedInline):
+    model = UserSiteAccess
+    can_delete = False
+    extra = 0
+    filter_horizontal = ("repair_sites",)
+
+
+try:
+    admin.site.unregister(User)
+except NotRegistered:
+    pass
+
+
+@admin.register(User)
+class PortalUserAdmin(UserAdmin):
+    inlines = [UserSiteAccessInline]
+
+
+@admin.register(PortalSetting)
+class PortalSettingAdmin(admin.ModelAdmin):
+    fieldsets = ((None, {"fields": ("company_name", "tagline", "phone", "email", "address")}),)
+
+
+@admin.register(Department)
+class DepartmentAdmin(admin.ModelAdmin):
+    list_display = ("title", "sort_order", "updated_at")
+    search_fields = ("title", "description")
+    list_editable = ("sort_order",)
+
+
+@admin.register(Enterprise)
+class EnterpriseAdmin(admin.ModelAdmin):
+    list_display = ("title", "short_title", "is_active", "updated_at")
+    search_fields = ("title", "short_title")
+    list_filter = ("is_active",)
+    list_editable = ("is_active",)
+
+
+@admin.register(RepairSite)
+class RepairSiteAdmin(admin.ModelAdmin):
+    list_display = ("title", "enterprise", "is_active", "updated_at")
+    search_fields = ("title", "description", "enterprise__title")
+    list_filter = ("enterprise", "is_active")
+    list_editable = ("is_active",)
+
+
+@admin.register(OperationLocation)
+class OperationLocationAdmin(admin.ModelAdmin):
+    list_display = ("title", "repair_site", "enterprise", "is_active", "updated_at")
+    search_fields = ("title", "repair_site__title", "enterprise__title")
+    list_filter = ("repair_site", "enterprise", "is_active")
+    list_editable = ("is_active",)
+
+
+@admin.register(UserSiteAccess)
+class UserSiteAccessAdmin(admin.ModelAdmin):
+    list_display = ("user",)
+    search_fields = ("user__username", "user__first_name", "user__last_name")
+    filter_horizontal = ("repair_sites",)
+
+
+@admin.register(Employee)
+class EmployeeAdmin(admin.ModelAdmin):
+    list_display = ("full_name", "position", "department", "repair_site", "user", "phone", "extension", "is_visible")
+    list_filter = ("department", "repair_site", "is_visible")
+    search_fields = ("full_name", "position", "email", "phone", "extension", "office", "user__username")
+    list_editable = ("is_visible",)
+
+
+@admin.register(Equipment)
+class EquipmentAdmin(admin.ModelAdmin):
+    list_display = (
+        "equipment_identifier",
+        "title",
+        "garage_number",
+        "factory_number",
+        "owner",
+        "location",
+        "warranty_status",
+        "last_meter_value",
+        "last_meter_date",
+        "is_active",
+    )
+    list_filter = ("owner", "location__repair_site", "location", "warranty_status", "is_active")
+    search_fields = ("equipment_identifier", "title", "garage_number", "factory_number", "owner__title", "location__title")
+    list_editable = ("is_active",)
+
+
+@admin.register(RuntimeEntry)
+class RuntimeEntryAdmin(admin.ModelAdmin):
+    list_display = ("equipment", "meter_value", "meter_date", "location", "repair_site", "entered_by", "entered_at")
+    list_filter = ("meter_date", "repair_site", "location", "entered_by")
+    search_fields = ("equipment__title", "equipment__garage_number", "equipment__factory_number", "entered_by__username")
+    readonly_fields = ("created_at", "updated_at", "entered_at")
+    date_hierarchy = "meter_date"
+
+
+@admin.register(NewsCategory)
+class NewsCategoryAdmin(admin.ModelAdmin):
+    list_display = ("title", "slug")
+    prepopulated_fields = {"slug": ("title",)}
+    search_fields = ("title",)
+
+
+@admin.register(NewsPost)
+class NewsPostAdmin(admin.ModelAdmin):
+    list_display = ("title", "category", "published_at", "is_featured", "is_published")
+    list_filter = ("category", "is_featured", "is_published", "published_at")
+    search_fields = ("title", "summary", "body")
+    prepopulated_fields = {"slug": ("title",)}
+    list_editable = ("is_featured", "is_published")
+    date_hierarchy = "published_at"
+
+
+@admin.register(UsefulLink)
+class UsefulLinkAdmin(admin.ModelAdmin):
+    list_display = ("title", "url", "sort_order", "is_visible")
+    search_fields = ("title", "description", "url")
+    list_editable = ("sort_order", "is_visible")
+
+
+@admin.register(DocumentCategory)
+class DocumentCategoryAdmin(admin.ModelAdmin):
+    list_display = ("title", "sort_order")
+    search_fields = ("title", "description")
+    list_editable = ("sort_order",)
+
+
+@admin.register(Document)
+class DocumentAdmin(admin.ModelAdmin):
+    list_display = ("title", "category", "equipment_type", "version", "is_public", "updated_at")
+    list_filter = ("category", "is_public", "equipment_type")
+    search_fields = ("title", "description", "equipment_type", "version")
+    list_editable = ("is_public",)
+
+
+class GalleryImageInline(admin.TabularInline):
+    model = GalleryImage
+    extra = 1
+
+
+@admin.register(GalleryAlbum)
+class GalleryAlbumAdmin(admin.ModelAdmin):
+    list_display = ("title", "is_visible", "created_at")
+    search_fields = ("title", "description")
+    list_editable = ("is_visible",)
+    inlines = [GalleryImageInline]
+
+
+@admin.register(ServiceRequest)
+class ServiceRequestAdmin(admin.ModelAdmin):
+    list_display = ("contact_name", "company", "equipment", "phone", "status", "created_at")
+    list_filter = ("status", "created_at")
+    search_fields = ("contact_name", "company", "phone", "email", "equipment", "message")
+    list_editable = ("status",)
+    readonly_fields = ("created_at", "updated_at")

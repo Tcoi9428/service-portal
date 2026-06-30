@@ -1,0 +1,389 @@
+from django.conf import settings
+from django.db import models
+from django.urls import reverse
+from django.utils import timezone
+
+
+class TimeStampedModel(models.Model):
+    created_at = models.DateTimeField("создано", auto_now_add=True)
+    updated_at = models.DateTimeField("обновлено", auto_now=True)
+
+    class Meta:
+        abstract = True
+
+
+class PortalSetting(models.Model):
+    company_name = models.CharField("название компании", max_length=180, default="Сервис-Инжиниринг")
+    tagline = models.CharField("слоган", max_length=240, default="Проектирование, сервис и ремонт шахтной спецтехники")
+    phone = models.CharField("телефон", max_length=80, blank=True)
+    email = models.EmailField("email", blank=True)
+    address = models.CharField("адрес", max_length=240, blank=True)
+
+    class Meta:
+        verbose_name = "настройки портала"
+        verbose_name_plural = "настройки портала"
+
+    def __str__(self):
+        return self.company_name
+
+
+class Department(TimeStampedModel):
+    title = models.CharField("подразделение", max_length=160)
+    description = models.TextField("описание", blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+
+    class Meta:
+        ordering = ["sort_order", "title"]
+        verbose_name = "подразделение"
+        verbose_name_plural = "подразделения"
+
+    def __str__(self):
+        return self.title
+
+
+class Enterprise(TimeStampedModel):
+    title = models.CharField("предприятие собственник", max_length=180, unique=True)
+    short_title = models.CharField("краткое название", max_length=80, blank=True)
+    is_active = models.BooleanField("активно", default=True)
+
+    class Meta:
+        ordering = ["title"]
+        verbose_name = "предприятие"
+        verbose_name_plural = "предприятия"
+
+    def __str__(self):
+        return self.short_title or self.title
+
+
+class RepairSite(TimeStampedModel):
+    title = models.CharField("ремонтный участок", max_length=180, unique=True)
+    enterprise = models.ForeignKey(
+        Enterprise,
+        verbose_name="предприятие",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="repair_sites",
+    )
+    description = models.TextField("описание", blank=True)
+    is_active = models.BooleanField("активен", default=True)
+
+    class Meta:
+        ordering = ["title"]
+        verbose_name = "ремонтный участок"
+        verbose_name_plural = "ремонтные участки"
+
+    def __str__(self):
+        return self.title
+
+
+class OperationLocation(TimeStampedModel):
+    title = models.CharField("локация эксплуатации", max_length=180)
+    repair_site = models.ForeignKey(
+        RepairSite,
+        verbose_name="ремонтный участок",
+        related_name="locations",
+        on_delete=models.CASCADE,
+    )
+    enterprise = models.ForeignKey(
+        Enterprise,
+        verbose_name="предприятие",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="operation_locations",
+    )
+    is_active = models.BooleanField("активна", default=True)
+
+    class Meta:
+        ordering = ["repair_site__title", "title"]
+        unique_together = ("repair_site", "enterprise", "title")
+        verbose_name = "локация эксплуатации"
+        verbose_name_plural = "локации эксплуатации"
+
+    def __str__(self):
+        return f"{self.repair_site} · {self.title}"
+
+
+class UserSiteAccess(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="пользователь",
+        related_name="site_access",
+        on_delete=models.CASCADE,
+    )
+    repair_sites = models.ManyToManyField(RepairSite, verbose_name="доступные участки", blank=True)
+
+    class Meta:
+        verbose_name = "доступ пользователя к участкам"
+        verbose_name_plural = "доступы пользователей к участкам"
+
+    def __str__(self):
+        return self.user.get_username()
+
+
+class Employee(TimeStampedModel):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        verbose_name="учетная запись",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employee_profile",
+    )
+    department = models.ForeignKey(Department, verbose_name="подразделение", on_delete=models.SET_NULL, null=True, blank=True)
+    repair_site = models.ForeignKey(
+        RepairSite,
+        verbose_name="ремонтный участок",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="employees",
+    )
+    full_name = models.CharField("ФИО", max_length=180)
+    position = models.CharField("должность", max_length=180)
+    email = models.EmailField("email", blank=True)
+    phone = models.CharField("телефон", max_length=80, blank=True)
+    extension = models.CharField("внутренний номер", max_length=30, blank=True)
+    office = models.CharField("кабинет/участок", max_length=120, blank=True)
+    photo = models.FileField("фото", upload_to="employees/", blank=True)
+    is_visible = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["full_name"]
+        verbose_name = "сотрудник"
+        verbose_name_plural = "сотрудники"
+
+    def __str__(self):
+        return self.full_name
+
+
+class Equipment(TimeStampedModel):
+    WARRANTY_YES = "warranty"
+    WARRANTY_NO = "no_warranty"
+    WARRANTY_CHOICES = [
+        (WARRANTY_YES, "гарантия"),
+        (WARRANTY_NO, "не гарантия"),
+    ]
+
+    title = models.CharField("наименование техники", max_length=180)
+    equipment_identifier = models.CharField("идентификатор техники", max_length=320, blank=True, db_index=True)
+    owner = models.ForeignKey(
+        Enterprise,
+        verbose_name="предприятие собственник",
+        related_name="equipment",
+        on_delete=models.PROTECT,
+    )
+    location = models.ForeignKey(
+        OperationLocation,
+        verbose_name="локация эксплуатации",
+        related_name="equipment",
+        on_delete=models.PROTECT,
+    )
+    factory_number = models.CharField("заводской номер", max_length=120, blank=True)
+    garage_number = models.CharField("гаражный номер", max_length=120, blank=True)
+    warranty_status = models.CharField("статус гарантии", max_length=20, choices=WARRANTY_CHOICES, default=WARRANTY_NO)
+    last_meter_value = models.DecimalField("последнее значение наработки м/ч", max_digits=12, decimal_places=1, null=True, blank=True)
+    last_meter_date = models.DateField("дата обновления наработки", null=True, blank=True)
+    is_active = models.BooleanField("в эксплуатации", default=True)
+
+    class Meta:
+        ordering = ["location__title", "garage_number", "title"]
+        verbose_name = "техника"
+        verbose_name_plural = "справочник техники"
+
+    def __str__(self):
+        if self.equipment_identifier:
+            return self.equipment_identifier
+        number = self.garage_number or self.factory_number
+        return f"{self.title} ({number})" if number else self.title
+
+
+class RuntimeEntry(TimeStampedModel):
+    equipment = models.ForeignKey(
+        Equipment,
+        verbose_name="техника",
+        related_name="runtime_entries",
+        on_delete=models.PROTECT,
+    )
+    repair_site = models.ForeignKey(
+        RepairSite,
+        verbose_name="ремонтный участок",
+        related_name="runtime_entries",
+        on_delete=models.PROTECT,
+    )
+    location = models.ForeignKey(
+        OperationLocation,
+        verbose_name="локация эксплуатации",
+        related_name="runtime_entries",
+        on_delete=models.PROTECT,
+    )
+    meter_date = models.DateField("дата наработки")
+    meter_value = models.DecimalField("наработка м/ч", max_digits=12, decimal_places=1)
+    entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="внес пользователь",
+        related_name="runtime_entries_created",
+        on_delete=models.PROTECT,
+    )
+    entered_at = models.DateTimeField("дата и время внесения", default=timezone.now)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="изменил пользователь",
+        related_name="runtime_entries_updated",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+    )
+    comment = models.CharField("комментарий", max_length=240, blank=True)
+
+    class Meta:
+        ordering = ["-meter_date", "location__title", "equipment__garage_number"]
+        unique_together = ("equipment", "meter_date")
+        verbose_name = "наработка оборудования"
+        verbose_name_plural = "наработка оборудования"
+
+    def __str__(self):
+        return f"{self.equipment} · {self.meter_date}: {self.meter_value} м/ч"
+
+
+class NewsCategory(TimeStampedModel):
+    title = models.CharField("категория", max_length=120)
+    slug = models.SlugField("slug", unique=True)
+
+    class Meta:
+        ordering = ["title"]
+        verbose_name = "категория новости"
+        verbose_name_plural = "категории новостей"
+
+    def __str__(self):
+        return self.title
+
+
+class NewsPost(TimeStampedModel):
+    category = models.ForeignKey(NewsCategory, verbose_name="категория", on_delete=models.SET_NULL, null=True, blank=True)
+    title = models.CharField("заголовок", max_length=220)
+    slug = models.SlugField("slug", unique=True)
+    summary = models.TextField("краткое описание", max_length=500)
+    body = models.TextField("текст")
+    cover = models.FileField("обложка", upload_to="news/", blank=True)
+    published_at = models.DateTimeField("дата публикации", default=timezone.now)
+    is_published = models.BooleanField("опубликовано", default=True)
+    is_featured = models.BooleanField("важная новость", default=False)
+
+    class Meta:
+        ordering = ["-published_at"]
+        verbose_name = "новость"
+        verbose_name_plural = "новости"
+
+    def __str__(self):
+        return self.title
+
+    def get_absolute_url(self):
+        return reverse("portal:news_detail", kwargs={"slug": self.slug})
+
+
+class UsefulLink(TimeStampedModel):
+    title = models.CharField("название", max_length=180)
+    url = models.URLField("ссылка")
+    description = models.CharField("описание", max_length=260, blank=True)
+    icon = models.CharField("иконка/код", max_length=40, blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_visible = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "title"]
+        verbose_name = "полезная ссылка"
+        verbose_name_plural = "полезные ссылки"
+
+    def __str__(self):
+        return self.title
+
+
+class DocumentCategory(TimeStampedModel):
+    title = models.CharField("категория", max_length=140)
+    description = models.TextField("описание", blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+
+    class Meta:
+        ordering = ["sort_order", "title"]
+        verbose_name = "категория документов"
+        verbose_name_plural = "категории документов"
+
+    def __str__(self):
+        return self.title
+
+
+class Document(TimeStampedModel):
+    category = models.ForeignKey(DocumentCategory, verbose_name="категория", on_delete=models.SET_NULL, null=True, blank=True)
+    title = models.CharField("название", max_length=220)
+    description = models.TextField("описание", blank=True)
+    file = models.FileField("файл", upload_to="documents/")
+    version = models.CharField("версия", max_length=40, blank=True)
+    equipment_type = models.CharField("тип техники", max_length=160, blank=True)
+    is_public = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["category__sort_order", "title"]
+        verbose_name = "документ"
+        verbose_name_plural = "документы"
+
+    def __str__(self):
+        return self.title
+
+
+class GalleryAlbum(TimeStampedModel):
+    title = models.CharField("альбом", max_length=180)
+    description = models.TextField("описание", blank=True)
+    cover = models.FileField("обложка", upload_to="gallery/covers/", blank=True)
+    is_visible = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "альбом"
+        verbose_name_plural = "фотогалерея"
+
+    def __str__(self):
+        return self.title
+
+
+class GalleryImage(TimeStampedModel):
+    album = models.ForeignKey(GalleryAlbum, verbose_name="альбом", related_name="images", on_delete=models.CASCADE)
+    image = models.FileField("изображение", upload_to="gallery/")
+    caption = models.CharField("подпись", max_length=220, blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+
+    class Meta:
+        ordering = ["sort_order", "created_at"]
+        verbose_name = "фото"
+        verbose_name_plural = "фото"
+
+    def __str__(self):
+        return self.caption or f"Фото {self.pk}"
+
+
+class ServiceRequest(TimeStampedModel):
+    STATUS_NEW = "new"
+    STATUS_IN_PROGRESS = "in_progress"
+    STATUS_DONE = "done"
+    STATUS_CHOICES = [
+        (STATUS_NEW, "новая"),
+        (STATUS_IN_PROGRESS, "в работе"),
+        (STATUS_DONE, "закрыта"),
+    ]
+
+    contact_name = models.CharField("контактное лицо", max_length=180)
+    company = models.CharField("организация", max_length=180, blank=True)
+    phone = models.CharField("телефон", max_length=80)
+    email = models.EmailField("email", blank=True)
+    equipment = models.CharField("техника", max_length=180, blank=True)
+    message = models.TextField("описание запроса")
+    status = models.CharField("статус", max_length=30, choices=STATUS_CHOICES, default=STATUS_NEW)
+
+    class Meta:
+        ordering = ["-created_at"]
+        verbose_name = "сервисная заявка"
+        verbose_name_plural = "сервисные заявки"
+
+    def __str__(self):
+        return f"{self.contact_name}: {self.equipment or 'заявка'}"

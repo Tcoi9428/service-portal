@@ -1,0 +1,104 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block content %}
+<section class="hero">
+    <img src="{% static 'portal/img/hero-mining-service.png' %}" alt="Сервис шахтной спецтехники">
+    <div class="hero-overlay"></div>
+    <div class="hero-content">
+        <p class="eyebrow">Корпоративный инженерный портал</p>
+        <h1>{{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}</h1>
+        <p>{{ portal_settings.tagline|default:"Проектирование, техническое обслуживание и ремонт погрузочно-доставочных машин, шахтных автосамосвалов и другой подземной техники." }}</p>
+        <div class="hero-actions">
+            <a class="button primary" href="{% url 'portal:documents' %}">Документация</a>
+            <a class="button secondary" href="{% url 'portal:directory' %}">Адресная книга</a>
+        </div>
+    </div>
+</section>
+
+<section class="dashboard-grid">
+    <article class="metric-panel">
+        <span>01</span>
+        <strong>Проектирование</strong>
+        <p>Компоновочные решения, модернизация узлов и инженерная поддержка парка техники.</p>
+    </article>
+    <article class="metric-panel">
+        <span>02</span>
+        <strong>Техническое обслуживание</strong>
+        <p>Регламенты ТО, контроль готовности машин, планирование запасных частей.</p>
+    </article>
+    <article class="metric-panel">
+        <span>03</span>
+        <strong>Ремонты</strong>
+        <p>Диагностика, восстановление агрегатов, гидравлика, электрика и ходовая часть.</p>
+    </article>
+</section>
+
+<section class="content-band">
+    <div class="section-heading inline">
+        <div>
+            <p class="eyebrow">Быстрый доступ</p>
+            <h2>Ресурсы и документы</h2>
+        </div>
+        <a href="{% url 'portal:links' %}">Все ресурсы</a>
+    </div>
+    <div class="resource-grid">
+        {% for link in links %}
+            <a class="resource-card" href="{{ link.url }}" target="_blank" rel="noopener">
+                <span>{{ link.icon|default:"↗" }}</span>
+                <strong>{{ link.title }}</strong>
+                <p>{{ link.description }}</p>
+            </a>
+        {% empty %}
+            <p class="muted">Добавьте полезные ссылки в админке.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="content-band">
+    <div>
+        <div class="section-heading">
+            <p class="eyebrow">Оперативно</p>
+            <h2>Новости и объявления</h2>
+        </div>
+        <div class="news-stack">
+            {% for post in latest_news %}
+                <a class="news-row" href="{{ post.get_absolute_url }}">
+                    <time>{{ post.published_at|date:"d.m.Y" }}</time>
+                    <strong>{{ post.title }}</strong>
+                    <span>{{ post.summary }}</span>
+                </a>
+            {% empty %}
+                <p class="muted">Новостей пока нет. Добавьте публикации в админке.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<section class="content-band three-columns">
+    <div>
+        <h2>Документы</h2>
+        {% for document in documents %}
+            <a class="compact-link" href="{{ document.file.url }}">{{ document.title }} <span>{{ document.version }}</span></a>
+        {% empty %}
+            <p class="muted">Документы пока не загружены.</p>
+        {% endfor %}
+    </div>
+    <div>
+        <h2>Подразделения</h2>
+        {% for department in departments %}
+            <a class="compact-link" href="{% url 'portal:directory' %}?q={{ department.title }}">{{ department.title }}</a>
+        {% empty %}
+            <p class="muted">Подразделения пока не добавлены.</p>
+        {% endfor %}
+    </div>
+    <div>
+        <h2>Фотоотчеты</h2>
+        {% for album in albums %}
+            <a class="compact-link" href="{% url 'portal:gallery' %}">{{ album.title }}</a>
+        {% empty %}
+            <p class="muted">Альбомы пока не созданы.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

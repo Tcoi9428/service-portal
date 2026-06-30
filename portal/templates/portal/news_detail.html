@@ -1,0 +1,12 @@
+{% extends "portal/base.html" %}
+
+{% block title %}{{ post.title }}{% endblock %}
+{% block content %}
+<article class="article-detail">
+    {% if post.cover %}<img class="article-cover" src="{{ post.cover.url }}" alt="{{ post.title }}">{% endif %}
+    <time>{{ post.published_at|date:"d.m.Y" }}</time>
+    <h1>{{ post.title }}</h1>
+    <p class="lead">{{ post.summary }}</p>
+    <div class="prose">{{ post.body|linebreaks }}</div>
+</article>
+{% endblock %}

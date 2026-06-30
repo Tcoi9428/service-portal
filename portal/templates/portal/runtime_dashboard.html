@@ -1,0 +1,57 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Наработка оборудования{% endblock %}
+{% block content %}
+<section class="page-hero runtime-hero">
+    <p class="eyebrow">Ежедневный учет</p>
+    <h1>Наработка оборудования</h1>
+</section>
+
+<section class="content-band runtime-layout">
+    <div class="runtime-locations-panel">
+        <div class="section-heading">
+            <p class="eyebrow">Доступные локации</p>
+            <h2>Ваши участки</h2>
+        </div>
+        <div class="runtime-location-grid">
+            {% for location in locations %}
+                <article class="runtime-location-card">
+                    <div class="runtime-location-index">{{ forloop.counter|stringformat:"02d" }}</div>
+                    <div class="runtime-location-body">
+                        <strong>{{ location.title }}</strong>
+                        <p>{{ location.repair_site }}</p>
+                        {% if location.enterprise %}<small>{{ location.enterprise }}</small>{% endif %}
+                    </div>
+                    <div class="runtime-card-actions">
+                        <a class="button primary" href="{% url 'portal:runtime_create' %}?location={{ location.id }}">Внести наработку</a>
+                        <a class="button secondary" href="{% url 'portal:runtime_edit' %}?location={{ location.id }}">Изменить наработку</a>
+                    </div>
+                </article>
+            {% empty %}
+                <p class="muted">Администратор еще не настроил доступ к ремонтному участку.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <aside class="runtime-log-panel">
+        <div class="section-heading">
+            <p class="eyebrow">Последние записи</p>
+            <h2>Журнал</h2>
+        </div>
+        <div class="table-list">
+            {% for entry in recent_entries %}
+                <div class="table-row runtime-log-row">
+                    <span>
+                        <strong>{{ entry.equipment }}</strong>
+                        <small>{{ entry.location }} · {{ entry.entered_by }}</small>
+                    </span>
+                    <span>{{ entry.meter_value }} м/ч</span>
+                    <span>{{ entry.meter_date|date:"d.m.Y" }}</span>
+                </div>
+            {% empty %}
+                <p class="muted">Записей по наработке пока нет.</p>
+            {% endfor %}
+        </div>
+    </aside>
+</section>
+{% endblock %}
