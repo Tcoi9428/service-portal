@@ -1,0 +1,139 @@
+{% extends "portal/base.html" %}
+
+{% block title %}{% if mode == "edit" %}Изменить наработку{% else %}Внести наработку{% endif %}{% endblock %}
+{% block content %}
+<section class="page-hero runtime-hero">
+    <p class="eyebrow">Наработка оборудования</p>
+    <h1>{% if mode == "edit" %}Изменить наработку{% else %}Внести данные по наработке{% endif %}</h1>
+    <div class="hero-actions">
+        <a class="button secondary" href="{% url 'portal:runtime_create' %}">Внести данные</a>
+        <a class="button secondary" href="{% url 'portal:runtime_edit' %}">Изменить наработку</a>
+    </div>
+</section>
+
+<section class="content-band">
+    <form class="runtime-filter" method="get" data-autosubmit>
+        {% if location_locked and selected_location %}
+            <input type="hidden" name="location" value="{{ selected_location.id }}">
+            <div class="runtime-selected-location">
+                <span>Локация эксплуатации</span>
+                <strong>{{ selected_location.title }}</strong>
+                <small>{{ selected_location.repair_site }}</small>
+            </div>
+        {% else %}
+            <div>
+                <label for="{{ form.location.id_for_label }}">{{ form.location.label }}</label>
+                {{ form.location }}
+            </div>
+        {% endif %}
+        <div>
+            <label for="{{ form.meter_date.id_for_label }}">{{ form.meter_date.label }}</label>
+            {{ form.meter_date }}
+        </div>
+        <button class="button primary" type="submit">Показать технику</button>
+    </form>
+    <p class="runtime-hint">Выберите дату, чтобы загрузить или изменить информацию по наработке оборудования на выбранный день.</p>
+
+    {% if selected_location %}
+        <form class="runtime-table" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="location" value="{{ selected_location.id }}">
+            <input type="hidden" name="meter_date" value="{{ meter_date|date:'Y-m-d' }}">
+
+            <div class="runtime-table-head">
+                <button type="button" data-sort-key="location">Локация эксплуатации</button>
+                <button type="button" data-sort-key="model">Модель техники</button>
+                <button type="button" data-sort-key="factory">Заводской №</button>
+                <button type="button" data-sort-key="garage">Гаражный №</button>
+                <button type="button" data-sort-key="warranty">Статус гарантии</button>
+                <span>Наработка, м/ч</span>
+                <button type="button" data-sort-key="date">Дата</button>
+            </div>
+
+            {% for row in rows %}
+                <div
+                    class="runtime-row"
+                    data-location="{{ row.equipment.location.title }}"
+                    data-model="{{ row.equipment.title }}"
+                    data-factory="{{ row.equipment.factory_number }}"
+                    data-garage="{{ row.equipment.garage_number }}"
+                    data-warranty="{{ row.equipment.get_warranty_status_display }}"
+                    data-date="{{ meter_date|date:'Y-m-d' }}"
+                >
+                    <div class="runtime-cell">
+                        <span class="runtime-cell-label">Локация эксплуатации</span>
+                        <strong>{{ row.equipment.location.title }}</strong>
+                    </div>
+                    <div class="runtime-cell">
+                        <span class="runtime-cell-label">Модель техники</span>
+                        <strong>{{ row.equipment.title }}</strong>
+                    </div>
+                    <div class="runtime-cell">
+                        <span class="runtime-cell-label">Заводской №</span>
+                        <span>{{ row.equipment.factory_number|default:"-" }}</span>
+                    </div>
+                    <div class="runtime-cell">
+                        <span class="runtime-cell-label">Гаражный №</span>
+                        <span>{{ row.equipment.garage_number|default:"-" }}</span>
+                    </div>
+                    <div class="runtime-cell">
+                        <span class="runtime-cell-label">Статус гарантии</span>
+                        <span>{{ row.equipment.get_warranty_status_display }}</span>
+                    </div>
+                    <div>
+                        <label class="mobile-only" for="meter_{{ row.equipment.id }}">Наработка, м/ч</label>
+                        <input
+                            id="meter_{{ row.equipment.id }}"
+                            name="meter_{{ row.equipment.id }}"
+                            value="{{ row.value }}"
+                            inputmode="decimal"
+                            placeholder="0,0"
+                        >
+                    </div>
+                    <div class="runtime-date">
+                        <span class="runtime-cell-label">Дата</span>
+                        {{ meter_date|date:"d.m.Y" }}
+                    </div>
+                </div>
+            {% empty %}
+                <p class="muted">В выбранной локации нет активной техники.</p>
+            {% endfor %}
+
+            {% if rows %}
+                <div class="runtime-actions">
+                    <a class="button secondary" href="{% url 'portal:runtime_dashboard' %}">Назад</a>
+                    <button class="button primary" type="submit">Сохранить наработку</button>
+                </div>
+            {% endif %}
+        </form>
+    {% endif %}
+</section>
+<script>
+    document.querySelectorAll("[data-autosubmit] select, [data-autosubmit] input[type='date']").forEach((field) => {
+        field.addEventListener("change", () => field.form.submit());
+    });
+
+    const runtimeTable = document.querySelector(".runtime-table");
+    const sortState = {};
+
+    document.querySelectorAll("[data-sort-key]").forEach((button) => {
+        button.addEventListener("click", () => {
+            if (!runtimeTable) return;
+            const key = button.dataset.sortKey;
+            const direction = sortState[key] === "asc" ? "desc" : "asc";
+            sortState[key] = direction;
+
+            const rows = Array.from(runtimeTable.querySelectorAll(".runtime-row"));
+            rows.sort((a, b) => {
+                const left = (a.dataset[key] || "").toString();
+                const right = (b.dataset[key] || "").toString();
+                return left.localeCompare(right, "ru", { numeric: true, sensitivity: "base" }) * (direction === "asc" ? 1 : -1);
+            });
+
+            rows.forEach((row) => runtimeTable.insertBefore(row, runtimeTable.querySelector(".runtime-actions")));
+            document.querySelectorAll("[data-sort-key]").forEach((item) => item.removeAttribute("data-sort-direction"));
+            button.dataset.sortDirection = direction;
+        });
+    });
+</script>
+{% endblock %}

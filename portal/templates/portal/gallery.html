@@ -1,0 +1,33 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Фотогалерея{% endblock %}
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Объекты и техника</p>
+    <h1>Фотогалерея</h1>
+</section>
+<section class="content-band">
+    {% for album in albums %}
+        <div class="album">
+            <div class="section-heading inline">
+                <div>
+                    <h2>{{ album.title }}</h2>
+                    <p>{{ album.description }}</p>
+                </div>
+            </div>
+            <div class="gallery-grid">
+                {% for image in album.images.all %}
+                    <figure>
+                        <img src="{{ image.image.url }}" alt="{{ image.caption|default:album.title }}">
+                        {% if image.caption %}<figcaption>{{ image.caption }}</figcaption>{% endif %}
+                    </figure>
+                {% empty %}
+                    <p class="muted">В альбоме пока нет фотографий.</p>
+                {% endfor %}
+            </div>
+        </div>
+    {% empty %}
+        <p class="muted">Альбомы пока не созданы.</p>
+    {% endfor %}
+</section>
+{% endblock %}

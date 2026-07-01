@@ -1,0 +1,23 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Новости{% endblock %}
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Корпоративная лента</p>
+    <h1>Новости</h1>
+</section>
+<section class="content-band">
+    <div class="cards-grid">
+        {% for post in posts %}
+            <a class="article-card" href="{{ post.get_absolute_url }}">
+                {% if post.cover %}<img src="{{ post.cover.url }}" alt="{{ post.title }}">{% endif %}
+                <time>{{ post.published_at|date:"d.m.Y" }}</time>
+                <h2>{{ post.title }}</h2>
+                <p>{{ post.summary }}</p>
+            </a>
+        {% empty %}
+            <p class="muted">Опубликованных новостей пока нет.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}

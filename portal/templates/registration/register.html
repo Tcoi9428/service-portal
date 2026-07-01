@@ -1,0 +1,18 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Регистрация{% endblock %}
+{% block content %}
+<section class="page-hero auth-hero">
+    <p class="eyebrow">Учетная запись</p>
+    <h1>Регистрация</h1>
+</section>
+
+<section class="content-band auth-layout">
+    <form class="auth-form" method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="button primary" type="submit">Создать аккаунт</button>
+        <a href="{% url 'portal:login' %}">У меня уже есть аккаунт</a>
+    </form>
+</section>
+{% endblock %}

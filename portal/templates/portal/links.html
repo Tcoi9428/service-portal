@@ -1,0 +1,22 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Полезные ресурсы{% endblock %}
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Навигация</p>
+    <h1>Полезные ресурсы</h1>
+</section>
+<section class="content-band">
+    <div class="resource-grid">
+        {% for link in links %}
+            <a class="resource-card" href="{{ link.url }}" target="_blank" rel="noopener">
+                <span>{{ link.icon|default:"↗" }}</span>
+                <strong>{{ link.title }}</strong>
+                <p>{{ link.description }}</p>
+            </a>
+        {% empty %}
+            <p class="muted">Ресурсы пока не добавлены.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
