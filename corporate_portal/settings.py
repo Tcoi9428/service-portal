@@ -65,14 +65,29 @@ def database_config():
             "PORT": os.getenv("DB_PORT", "5432"),
         }
     if engine in {"mssql", "sqlserver", "sql_server"}:
-        return {
+        db_user = os.getenv("DB_USER", "")
+        db_password = os.getenv("DB_PASSWORD", "")
+        config = {
             "ENGINE": "mssql",
             "NAME": os.getenv("DB_NAME", "Portal"),
-            "USER": os.getenv("DB_USER", ""),
-            "PASSWORD": os.getenv("DB_PASSWORD", ""),
             "HOST": os.getenv("DB_HOST", "localhost"),
             "PORT": os.getenv("DB_PORT", "1433"),
-            "OPTIONS": {"driver": os.getenv("DB_DRIVER", "ODBC Driver 17 for SQL Server")},
+            "OPTIONS": {
+                "driver": os.getenv("DB_DRIVER", "ODBC Driver 18 for SQL Server"),
+                "extra_params": os.getenv("DB_EXTRA_PARAMS", "Encrypt=yes;TrustServerCertificate=yes"),
+                "connection_timeout": int(os.getenv("DB_CONNECTION_TIMEOUT", "30")),
+                "connection_retries": int(os.getenv("DB_CONNECTION_RETRIES", "3")),
+                "connection_retry_backoff_time": int(os.getenv("DB_CONNECTION_RETRY_BACKOFF_TIME", "5")),
+                "query_timeout": int(os.getenv("DB_QUERY_TIMEOUT", "120")),
+            },
+        }
+        if db_user:
+            config["USER"] = db_user
+            config["PASSWORD"] = db_password
+        else:
+            config["Trusted_Connection"] = os.getenv("DB_TRUSTED_CONNECTION", "yes")
+        return {
+            **config,
         }
     return {
         "ENGINE": "django.db.backends.sqlite3",
