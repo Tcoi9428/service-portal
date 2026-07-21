@@ -58,6 +58,85 @@ class CompanyActivityLocation(TimeStampedModel):
         return self.city
 
 
+class ServicePageContent(TimeStampedModel):
+    title = models.CharField("заголовок страницы", max_length=180, default="Сервис спецтехники")
+    eyebrow = models.CharField("надзаголовок", max_length=120, default="Сервис спецтехники")
+    intro_title = models.CharField("заголовок первого блока", max_length=220, default="Комплексная поддержка парка горно-шахтной техники")
+    intro_text = models.TextField(
+        "текст первого блока",
+        default=(
+            "Компания сопровождает жизненный цикл оборудования: от анализа технического состояния "
+            "до сервисного обслуживания, ремонта узлов и контроля наработки машин."
+        ),
+    )
+    intro_image = models.FileField("изображение первого блока", upload_to="service/", blank=True)
+    works_title = models.CharField("заголовок блока работ", max_length=180, default="Выполняемые работы")
+    map_title = models.CharField("заголовок блока карты", max_length=180, default="Площадки обслуживания")
+    is_active = models.BooleanField("использовать настройки", default=True)
+
+    class Meta:
+        verbose_name = "страница сервиса"
+        verbose_name_plural = "страница сервиса"
+
+    def __str__(self):
+        return self.title
+
+
+class ServiceWork(TimeStampedModel):
+    title = models.CharField("заголовок", max_length=180)
+    description = models.TextField("описание")
+    image = models.FileField("изображение", upload_to="service/works/", blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_visible = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "title"]
+        verbose_name = "выполняемая работа"
+        verbose_name_plural = "выполняемые работы"
+
+    def __str__(self):
+        return self.title
+
+
+class EngineeringPageContent(TimeStampedModel):
+    title = models.CharField("заголовок страницы", max_length=180, default="Инжиниринг спецтехники")
+    eyebrow = models.CharField("надзаголовок", max_length=120, default="Инжиниринг спецтехники")
+    intro_title = models.CharField("заголовок первого блока", max_length=220, default="Проектирование и разработка шахтной спецтехники")
+    intro_text = models.TextField(
+        "текст первого блока",
+        default=(
+            "Инженерная команда разрабатывает технические решения для горно-шахтной техники: "
+            "от компоновки и расчетов до конструкторской документации, опытных образцов и сопровождения внедрения."
+        ),
+    )
+    intro_image = models.FileField("изображение первого блока", upload_to="engineering/", blank=True)
+    directions_title = models.CharField("заголовок блока направлений", max_length=180, default="Наши направления")
+    is_active = models.BooleanField("использовать настройки", default=True)
+
+    class Meta:
+        verbose_name = "страница инжиниринга"
+        verbose_name_plural = "страница инжиниринга"
+
+    def __str__(self):
+        return self.title
+
+
+class EngineeringDirection(TimeStampedModel):
+    title = models.CharField("заголовок", max_length=180)
+    description = models.TextField("описание")
+    image = models.FileField("изображение", upload_to="engineering/directions/", blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_visible = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "title"]
+        verbose_name = "направление инжиниринга"
+        verbose_name_plural = "направления инжиниринга"
+
+    def __str__(self):
+        return self.title
+
+
 class Department(TimeStampedModel):
     title = models.CharField("подразделение", max_length=160)
     description = models.TextField("описание", blank=True)
@@ -391,6 +470,27 @@ class GalleryImage(TimeStampedModel):
 
     def __str__(self):
         return self.caption or f"Фото {self.pk}"
+
+
+class ContractorContact(TimeStampedModel):
+    organization_name = models.CharField("наименование организации", max_length=220)
+    contact_phone = models.CharField("контактный номер", max_length=80, blank=True)
+    manager_full_name = models.CharField("руководитель организации", max_length=180, blank=True)
+    reception_email = models.EmailField("почтовый адрес приемной", blank=True)
+    director_email = models.EmailField("почтовый адрес директора", blank=True)
+    activity_area = models.CharField("направление деятельности", max_length=220)
+    postal_address = models.CharField("почтовый адрес", max_length=260, blank=True)
+    comment = models.TextField("комментарий", blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_active = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "organization_name"]
+        verbose_name = "контакт контрагента"
+        verbose_name_plural = "контакты контрагентов"
+
+    def __str__(self):
+        return self.organization_name
 
 
 class ServiceRequest(TimeStampedModel):

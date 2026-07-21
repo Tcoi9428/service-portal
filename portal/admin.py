@@ -5,10 +5,13 @@ from django.contrib.auth.models import User
 
 from .models import (
     CompanyActivityLocation,
+    ContractorContact,
     Department,
     Document,
     DocumentCategory,
     Employee,
+    EngineeringDirection,
+    EngineeringPageContent,
     Enterprise,
     Equipment,
     GalleryAlbum,
@@ -20,6 +23,8 @@ from .models import (
     RepairSite,
     RuntimeEntry,
     ServiceRequest,
+    ServicePageContent,
+    ServiceWork,
     UsefulLink,
     UserSiteAccess,
 )
@@ -70,6 +75,46 @@ class CompanyActivityLocationAdmin(admin.ModelAdmin):
     list_filter = ("is_active", "region")
     search_fields = ("city", "region", "equipment_types")
     list_editable = ("equipment_count", "marker_color", "label_position", "sort_order", "is_active")
+
+
+@admin.register(EngineeringPageContent)
+class EngineeringPageContentAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ("Страница", {"fields": ("title", "eyebrow", "is_active")}),
+        ("Первый блок", {"fields": ("intro_title", "intro_text", "intro_image")}),
+        ("Направления", {"fields": ("directions_title",)}),
+    )
+
+    def has_add_permission(self, request):
+        return not EngineeringPageContent.objects.exists()
+
+
+@admin.register(EngineeringDirection)
+class EngineeringDirectionAdmin(admin.ModelAdmin):
+    list_display = ("title", "sort_order", "is_visible", "updated_at")
+    list_editable = ("sort_order", "is_visible")
+    search_fields = ("title", "description")
+    list_filter = ("is_visible",)
+
+
+@admin.register(ServicePageContent)
+class ServicePageContentAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ("Страница", {"fields": ("title", "eyebrow", "is_active")}),
+        ("Первый блок", {"fields": ("intro_title", "intro_text", "intro_image")}),
+        ("Разделы", {"fields": ("works_title", "map_title")}),
+    )
+
+    def has_add_permission(self, request):
+        return not ServicePageContent.objects.exists()
+
+
+@admin.register(ServiceWork)
+class ServiceWorkAdmin(admin.ModelAdmin):
+    list_display = ("title", "sort_order", "is_visible", "updated_at")
+    list_editable = ("sort_order", "is_visible")
+    search_fields = ("title", "description")
+    list_filter = ("is_visible",)
 
 
 @admin.register(Department)
@@ -196,6 +241,22 @@ class GalleryAlbumAdmin(admin.ModelAdmin):
     search_fields = ("title", "description")
     list_editable = ("is_visible",)
     inlines = [GalleryImageInline]
+
+
+@admin.register(ContractorContact)
+class ContractorContactAdmin(admin.ModelAdmin):
+    list_display = ("organization_name", "activity_area", "manager_full_name", "contact_phone", "is_active", "sort_order")
+    list_filter = ("is_active", "activity_area")
+    search_fields = (
+        "organization_name",
+        "manager_full_name",
+        "contact_phone",
+        "reception_email",
+        "director_email",
+        "activity_area",
+        "postal_address",
+    )
+    list_editable = ("is_active", "sort_order")
 
 
 @admin.register(ServiceRequest)

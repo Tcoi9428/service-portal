@@ -1,0 +1,75 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}{{ content.title }} · {{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}{% endblock %}
+
+{% block content %}
+<section class="page-hero engineering-hero">
+    <p class="eyebrow">{{ content.eyebrow }}</p>
+    <h1>{{ content.title }}</h1>
+    <p>Конструкторская проработка, прототипирование и сопровождение внедрения техники для горных предприятий.</p>
+</section>
+
+<section class="content-band engineering-intro">
+    <div class="engineering-intro-copy">
+        <p class="eyebrow">Конструкторское бюро</p>
+        <h2>{{ content.intro_title }}</h2>
+        <p>{{ content.intro_text }}</p>
+    </div>
+    <div class="engineering-intro-media">
+        {% if content.intro_image %}
+            <img src="{{ content.intro_image.url }}" alt="{{ content.intro_title }}">
+        {% else %}
+            <img src="{% static 'portal/img/engineering/engineering-designer.png' %}" alt="{{ content.intro_title }}">
+        {% endif %}
+    </div>
+</section>
+
+<section class="content-band engineering-directions">
+    <div class="section-heading">
+        <p class="eyebrow">Компетенции</p>
+        <h2>{{ content.directions_title }}</h2>
+    </div>
+    <div class="engineering-card-grid">
+        {% for direction in directions %}
+            <article class="engineering-card">
+                {% if direction.image %}
+                    <img src="{{ direction.image.url }}" alt="{{ direction.title }}">
+                {% else %}
+                    <img src="{% static 'portal/img/engineering/engineering-equipment.png' %}" alt="{{ direction.title }}">
+                {% endif %}
+                <div>
+                    <h3>{{ direction.title }}</h3>
+                    <p>{{ direction.description }}</p>
+                </div>
+            </article>
+        {% empty %}
+            <p class="muted">Добавьте направления инжиниринга в админке.</p>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="content-band engineering-process">
+    <div class="section-heading">
+        <p class="eyebrow">Процесс</p>
+        <h2>От идеи до внедрения</h2>
+    </div>
+    <div class="engineering-process-grid">
+        <article>
+            <span>01</span>
+            <strong>Техническое задание</strong>
+            <p>Фиксируем эксплуатационные условия, ограничения по габаритам, грузоподъемности, безопасности и ремонтопригодности.</p>
+        </article>
+        <article>
+            <span>02</span>
+            <strong>Проектирование</strong>
+            <p>Разрабатываем компоновочные решения, 3D-модели, чертежи, спецификации и расчетные обоснования.</p>
+        </article>
+        <article>
+            <span>03</span>
+            <strong>Сопровождение производства</strong>
+            <p>Поддерживаем изготовление опытных образцов, испытания, доработки и подготовку комплекта документации.</p>
+        </article>
+    </div>
+</section>
+{% endblock %}

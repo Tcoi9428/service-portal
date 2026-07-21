@@ -23,10 +23,22 @@
             </span>
         </a>
         <nav class="main-nav" aria-label="Главная навигация">
-            <a href="{% url 'portal:about' %}">О компании</a>
+            <div class="nav-group">
+                <a href="{% url 'portal:about_service' %}">О компании</a>
+                <div class="nav-submenu">
+                    <a href="{% url 'portal:about_service' %}">Сервис спецтехники</a>
+                    <a href="{% url 'portal:engineering' %}">Инжиниринг спецтехники</a>
+                </div>
+            </div>
             <a href="{% url 'portal:news_list' %}">Новости</a>
             <a href="{% url 'portal:documents' %}">Документация</a>
-            <a href="{% url 'portal:directory' %}">Сотрудники</a>
+            <div class="nav-group">
+                <a href="{% url 'portal:employee_directory' %}">Адресная книга</a>
+                <div class="nav-submenu">
+                    <a href="{% url 'portal:employee_directory' %}">Сотрудники компании</a>
+                    <a href="{% url 'portal:contractor_directory' %}">Контакты контрагентов</a>
+                </div>
+            </div>
             <a href="{% url 'portal:runtime_dashboard' %}">Наработка</a>
             <a href="{% url 'portal:gallery' %}">Галерея</a>
             <a href="{% url 'portal:links' %}">Ресурсы</a>

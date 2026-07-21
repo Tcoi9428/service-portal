@@ -1,28 +1,51 @@
 {% extends "portal/base.html" %}
 {% load static %}
 
-{% block title %}О компании · {{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}{% endblock %}
+{% block title %}{{ service_content.title }} · {{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}{% endblock %}
 
 {% block content %}
 <section class="page-hero about-hero">
-    <p class="eyebrow">О компании</p>
-    <h1>{{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}</h1>
+    <p class="eyebrow">{{ service_content.eyebrow }}</p>
+    <h1>{{ service_content.title }}</h1>
     <p>Проектирование, ремонт и техническое обслуживание шахтной техники с опорой на инженерную экспертизу, производственную дисциплину и прозрачный учет состояния оборудования.</p>
 </section>
 
 <section class="content-band about-intro">
     <div class="about-intro-text">
         <p class="eyebrow">Инженерный сервис</p>
-        <h2>Комплексная поддержка парка горно-шахтной техники</h2>
-        <p>
-            Компания сопровождает жизненный цикл оборудования: от анализа технического состояния и проектных решений до ремонта узлов, сервисного обслуживания и контроля наработки машин. В работе используются единые справочники техники, эксплуатационных локаций и ремонтных участков.
-        </p>
-        <p>
-            Такой подход помогает видеть реальную загрузку парка, планировать ремонты, управлять гарантийными обязательствами и быстрее принимать решения по эксплуатации техники на удаленных площадках.
-        </p>
+        <h2>{{ service_content.intro_title }}</h2>
+        <p>{{ service_content.intro_text }}</p>
     </div>
     <div class="about-intro-media">
-        <img src="{% static 'portal/img/hero-mining-service.png' %}" alt="Обслуживание шахтной техники">
+        {% if service_content.intro_image %}
+            <img src="{{ service_content.intro_image.url }}" alt="{{ service_content.intro_title }}">
+        {% else %}
+            <img src="{% static 'portal/img/hero-mining-service.png' %}" alt="{{ service_content.intro_title }}">
+        {% endif %}
+    </div>
+</section>
+
+<section class="content-band service-works">
+    <div class="section-heading">
+        <p class="eyebrow">Сервис</p>
+        <h2>{{ service_content.works_title }}</h2>
+    </div>
+    <div class="engineering-card-grid">
+        {% for work in service_works %}
+            <article class="engineering-card">
+                {% if work.image %}
+                    <img src="{{ work.image.url }}" alt="{{ work.title }}">
+                {% else %}
+                    <img src="{% static 'portal/img/engineering/engineering-equipment.png' %}" alt="{{ work.title }}">
+                {% endif %}
+                <div>
+                    <h3>{{ work.title }}</h3>
+                    <p>{{ work.description }}</p>
+                </div>
+            </article>
+        {% empty %}
+            <p class="muted">Добавьте выполняемые работы в админке.</p>
+        {% endfor %}
     </div>
 </section>
 
@@ -30,7 +53,7 @@
     <div class="section-heading inline">
         <div>
             <p class="eyebrow">География деятельности</p>
-            <h2>Площадки обслуживания</h2>
+            <h2>{{ service_content.map_title }}</h2>
         </div>
         <span class="muted">Метки настраиваются в админке</span>
     </div>
@@ -45,9 +68,25 @@
             data-yandex-api-key="{{ yandex_maps_api_key }}"
             data-map-zoom="{{ yandex_map_zoom }}"
         >
-            {% if not yandex_maps_api_key %}
+            <div class="activity-fallback-layer">
                 <img class="activity-map-base" src="{% static 'portal/img/russia-map.png' %}" alt="Карта России">
-            {% endif %}
+                {% for location in activity_locations %}
+                    <article class="activity-marker label-{{ location.label_position }}" tabindex="0" style="--x: {{ location.map_x|stringformat:'s' }}%; --y: {{ location.map_y|stringformat:'s' }}%; --marker-color: {{ location.marker_color }};">
+                        <span class="activity-pin" aria-hidden="true"></span>
+                        <div class="activity-card">
+                            <strong>{{ location.city }}</strong>
+                            {% if location.region %}<small>{{ location.region }}</small>{% endif %}
+                            <p><b>{{ location.equipment_count }}</b> ед. техники</p>
+                            <span>{{ location.equipment_types }}</span>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+
+            <div class="activity-map-notice" hidden>
+                <strong>Используется статичная карта</strong>
+                <span>Интерактивная карта временно недоступна.</span>
+            </div>
 
             {% if not activity_locations %}
                 <div class="activity-map-empty">

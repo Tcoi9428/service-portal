@@ -1,13 +1,37 @@
 {% extends "portal/base.html" %}
 
-{% block title %}Адресная книга{% endblock %}
+{% block title %}Сотрудники компании{% endblock %}
 {% block content %}
 <section class="page-hero">
-    <p class="eyebrow">Команда</p>
-    <h1>Адресная книга</h1>
-    <form class="search-form" method="get">
-        <input name="q" value="{{ query }}" placeholder="ФИО, должность, подразделение, телефон">
-        <button class="button primary" type="submit">Найти</button>
+    <p class="eyebrow">Адресная книга</p>
+    <h1>Сотрудники компании</h1>
+    <form class="directory-filter" method="get">
+        <div>
+            <label for="employee-q">Поиск</label>
+            <input id="employee-q" name="q" value="{{ query }}" placeholder="ФИО, должность, отдел, телефон">
+        </div>
+        <div>
+            <label for="employee-department">Отдел</label>
+            <select id="employee-department" name="department">
+                <option value="">Все отделы</option>
+                {% for department in departments %}
+                    <option value="{{ department.id }}" {% if selected_department == department.id|stringformat:"s" %}selected{% endif %}>{{ department.title }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label for="employee-position">Должность</label>
+            <select id="employee-position" name="position">
+                <option value="">Все должности</option>
+                {% for position in positions %}
+                    <option value="{{ position }}" {% if selected_position == position %}selected{% endif %}>{{ position }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="directory-filter-actions">
+            <button class="button primary" type="submit">Найти</button>
+            <a class="button secondary" href="{% url 'portal:employee_directory' %}">Сбросить</a>
+        </div>
     </form>
 </section>
 <section class="content-band">
@@ -22,7 +46,7 @@
                 <h2>{{ employee.full_name }}</h2>
                 <p>{{ employee.position }}</p>
                 <span>{{ employee.department|default:"Без подразделения" }}</span>
-                <a href="tel:{{ employee.phone }}">{{ employee.phone }}</a>
+                {% if employee.phone %}<a href="tel:{{ employee.phone }}">{{ employee.phone }}</a>{% endif %}
                 {% if employee.extension %}<small>доб. {{ employee.extension }}</small>{% endif %}
                 {% if employee.email %}<a href="mailto:{{ employee.email }}">{{ employee.email }}</a>{% endif %}
             </article>

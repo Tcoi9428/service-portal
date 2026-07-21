@@ -18,10 +18,12 @@ class PortalSmokeTests(TestCase):
     def test_public_pages_render(self):
         routes = [
             reverse("portal:home"),
-            reverse("portal:about"),
+            reverse("portal:about_service"),
+            reverse("portal:engineering"),
             reverse("portal:news_list"),
             reverse("portal:documents"),
-            reverse("portal:directory"),
+            reverse("portal:employee_directory"),
+            reverse("portal:contractor_directory"),
             reverse("portal:gallery"),
             reverse("portal:links"),
         ]
@@ -55,7 +57,7 @@ class PortalSmokeTests(TestCase):
             is_active=False,
         )
 
-        response = self.client.get(reverse("portal:about"), HTTP_HOST="127.0.0.1")
+        response = self.client.get(reverse("portal:about_service"), HTTP_HOST="127.0.0.1")
 
         self.assertContains(response, "russia-map.png")
         self.assertContains(response, "Кемерово")
@@ -63,6 +65,11 @@ class PortalSmokeTests(TestCase):
         self.assertContains(response, "ПДМ, шахтные самосвалы")
         self.assertNotContains(response, "Скрытая площадка")
 
+
+    def test_service_page_contains_works_section(self):
+        response = self.client.get(reverse("portal:about_service"), HTTP_HOST="127.0.0.1")
+
+        self.assertContains(response, "Выполняемые работы")
 
     @override_settings(YANDEX_MAPS_API_KEY="test-key")
     def test_about_page_connects_yandex_map_when_api_key_exists(self):
@@ -76,11 +83,34 @@ class PortalSmokeTests(TestCase):
             map_y=73.0,
         )
 
-        response = self.client.get(reverse("portal:about"), HTTP_HOST="127.0.0.1")
+        response = self.client.get(reverse("portal:about_service"), HTTP_HOST="127.0.0.1")
 
         self.assertContains(response, "api-maps.yandex.ru/v3/")
         self.assertContains(response, "portal/js/activity_map.js")
         self.assertContains(response, "86.0468")
+
+    def test_about_redirects_to_service_page(self):
+        response = self.client.get(reverse("portal:about"), HTTP_HOST="127.0.0.1")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("portal:about_service"))
+
+    def test_directory_redirects_to_employee_directory(self):
+        response = self.client.get(reverse("portal:directory"), HTTP_HOST="127.0.0.1")
+
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(response.url, reverse("portal:employee_directory"))
+
+    def test_contractor_directory_renders_contacts(self):
+        response = self.client.get(reverse("portal:contractor_directory"), HTTP_HOST="127.0.0.1")
+
+        self.assertContains(response, "Контакты контрагентов")
+
+    def test_engineering_page_contains_direction_cards(self):
+        response = self.client.get(reverse("portal:engineering"), HTTP_HOST="127.0.0.1")
+
+        self.assertContains(response, "Инжиниринг спецтехники")
+        self.assertContains(response, "Наши направления")
 
 
 class PasswordValidationTests(TestCase):

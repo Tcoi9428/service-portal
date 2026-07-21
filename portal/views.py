@@ -15,15 +15,20 @@ from openpyxl.utils import get_column_letter
 from .forms import RegistrationForm, RuntimeExportForm, RuntimeSelectionForm
 from .models import (
     CompanyActivityLocation,
+    ContractorContact,
     Department,
     Document,
     DocumentCategory,
     Employee,
+    EngineeringDirection,
+    EngineeringPageContent,
     Equipment,
     GalleryAlbum,
     NewsPost,
     OperationLocation,
     RuntimeEntry,
+    ServicePageContent,
+    ServiceWork,
     UserSiteAccess,
     UsefulLink,
 )
@@ -42,6 +47,13 @@ def home(request):
 
 
 def about(request):
+    return redirect("portal:about_service")
+
+
+def about_service(request):
+    service_content = ServicePageContent.objects.filter(is_active=True).first()
+    if service_content is None:
+        service_content = ServicePageContent()
     activity_locations = CompanyActivityLocation.objects.filter(is_active=True)
     activity_map_points = [
         {
@@ -62,9 +74,26 @@ def about(request):
         {
             "activity_locations": activity_locations,
             "activity_map_points": activity_map_points,
+            "service_content": service_content,
+            "service_works": ServiceWork.objects.filter(is_visible=True),
             "yandex_maps_api_key": settings.YANDEX_MAPS_API_KEY,
             "yandex_map_center": settings.YANDEX_MAP_CENTER,
             "yandex_map_zoom": settings.YANDEX_MAP_ZOOM,
+        },
+    )
+
+
+def engineering(request):
+    content = EngineeringPageContent.objects.filter(is_active=True).first()
+    if content is None:
+        content = EngineeringPageContent()
+    directions = EngineeringDirection.objects.filter(is_visible=True)
+    return render(
+        request,
+        "portal/engineering.html",
+        {
+            "content": content,
+            "directions": directions,
         },
     )
 
@@ -115,7 +144,13 @@ def documents(request):
 
 
 def directory(request):
+    return redirect("portal:employee_directory")
+
+
+def employee_directory(request):
     query = request.GET.get("q", "").strip()
+    department_id = request.GET.get("department", "").strip()
+    position = request.GET.get("position", "").strip()
     employees = Employee.objects.filter(is_visible=True).select_related("department")
     if query:
         employees = employees.filter(
@@ -126,7 +161,52 @@ def directory(request):
             | Q(extension__icontains=query)
             | Q(department__title__icontains=query)
         )
-    return render(request, "portal/directory.html", {"employees": employees, "departments": Department.objects.all(), "query": query})
+    if department_id:
+        employees = employees.filter(department_id=department_id)
+    if position:
+        employees = employees.filter(position=position)
+    positions = Employee.objects.filter(is_visible=True).exclude(position="").order_by("position").values_list("position", flat=True).distinct()
+    return render(
+        request,
+        "portal/directory.html",
+        {
+            "employees": employees,
+            "departments": Department.objects.all(),
+            "positions": positions,
+            "query": query,
+            "selected_department": department_id,
+            "selected_position": position,
+        },
+    )
+
+
+def contractor_directory(request):
+    query = request.GET.get("q", "").strip()
+    activity_area = request.GET.get("activity_area", "").strip()
+    contacts = ContractorContact.objects.filter(is_active=True)
+    if query:
+        contacts = contacts.filter(
+            Q(organization_name__icontains=query)
+            | Q(manager_full_name__icontains=query)
+            | Q(contact_phone__icontains=query)
+            | Q(reception_email__icontains=query)
+            | Q(director_email__icontains=query)
+            | Q(activity_area__icontains=query)
+            | Q(postal_address__icontains=query)
+        )
+    if activity_area:
+        contacts = contacts.filter(activity_area=activity_area)
+    activity_areas = ContractorContact.objects.filter(is_active=True).exclude(activity_area="").order_by("activity_area").values_list("activity_area", flat=True).distinct()
+    return render(
+        request,
+        "portal/contractor_directory.html",
+        {
+            "contacts": contacts,
+            "activity_areas": activity_areas,
+            "query": query,
+            "selected_activity_area": activity_area,
+        },
+    )
 
 
 def gallery(request):

@@ -1,0 +1,65 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Контакты контрагентов{% endblock %}
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Адресная книга</p>
+    <h1>Контакты контрагентов</h1>
+    <form class="directory-filter" method="get">
+        <div>
+            <label for="contractor-q">Поиск</label>
+            <input id="contractor-q" name="q" value="{{ query }}" placeholder="Организация, руководитель, телефон, email, адрес">
+        </div>
+        <div>
+            <label for="contractor-activity">Направление деятельности</label>
+            <select id="contractor-activity" name="activity_area">
+                <option value="">Все направления</option>
+                {% for activity_area in activity_areas %}
+                    <option value="{{ activity_area }}" {% if selected_activity_area == activity_area %}selected{% endif %}>{{ activity_area }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="directory-filter-actions">
+            <button class="button primary" type="submit">Найти</button>
+            <a class="button secondary" href="{% url 'portal:contractor_directory' %}">Сбросить</a>
+        </div>
+    </form>
+</section>
+<section class="content-band">
+    <div class="contractor-grid">
+        {% for contact in contacts %}
+            <article class="contractor-card">
+                <div>
+                    <span>{{ contact.activity_area }}</span>
+                    <h2>{{ contact.organization_name }}</h2>
+                </div>
+                <dl>
+                    {% if contact.contact_phone %}
+                        <dt>Телефон</dt>
+                        <dd><a href="tel:{{ contact.contact_phone }}">{{ contact.contact_phone }}</a></dd>
+                    {% endif %}
+                    {% if contact.manager_full_name %}
+                        <dt>Руководитель</dt>
+                        <dd>{{ contact.manager_full_name }}</dd>
+                    {% endif %}
+                    {% if contact.reception_email %}
+                        <dt>Приемная</dt>
+                        <dd><a href="mailto:{{ contact.reception_email }}">{{ contact.reception_email }}</a></dd>
+                    {% endif %}
+                    {% if contact.director_email %}
+                        <dt>Директор</dt>
+                        <dd><a href="mailto:{{ contact.director_email }}">{{ contact.director_email }}</a></dd>
+                    {% endif %}
+                    {% if contact.postal_address %}
+                        <dt>Почтовый адрес</dt>
+                        <dd>{{ contact.postal_address }}</dd>
+                    {% endif %}
+                </dl>
+                {% if contact.comment %}<p>{{ contact.comment }}</p>{% endif %}
+            </article>
+        {% empty %}
+            <p class="muted">Контакты контрагентов не найдены.</p>
+        {% endfor %}
+    </div>
+</section>
+{% endblock %}
