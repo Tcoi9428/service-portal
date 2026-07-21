@@ -27,6 +27,37 @@ class PortalSetting(models.Model):
         return self.company_name
 
 
+class CompanyActivityLocation(TimeStampedModel):
+    LABEL_POSITION_CHOICES = [
+        ("right", "справа"),
+        ("left", "слева"),
+        ("top", "сверху"),
+        ("bottom", "снизу"),
+    ]
+
+    city = models.CharField("город / локация", max_length=120)
+    region = models.CharField("регион", max_length=160, blank=True)
+    equipment_count = models.PositiveIntegerField("количество техники", default=0)
+    equipment_types = models.CharField("виды обслуживаемой техники", max_length=260)
+    latitude = models.DecimalField("широта", max_digits=9, decimal_places=6, default=56.838011)
+    longitude = models.DecimalField("долгота", max_digits=9, decimal_places=6, default=60.597465)
+    marker_color = models.CharField("цвет метки", max_length=20, default="#f97316")
+    marker_icon = models.CharField("иконка метки", max_length=20, default="service")
+    label_position = models.CharField("положение карточки", max_length=10, choices=LABEL_POSITION_CHOICES, default="right")
+    map_x = models.DecimalField("позиция X на карте, %", max_digits=5, decimal_places=2)
+    map_y = models.DecimalField("позиция Y на карте, %", max_digits=5, decimal_places=2)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_active = models.BooleanField("показывать", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "city"]
+        verbose_name = "точка деятельности"
+        verbose_name_plural = "карта деятельности"
+
+    def __str__(self):
+        return self.city
+
+
 class Department(TimeStampedModel):
     title = models.CharField("подразделение", max_length=160)
     description = models.TextField("описание", blank=True)

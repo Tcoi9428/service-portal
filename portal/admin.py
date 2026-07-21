@@ -4,6 +4,7 @@ from django.contrib.auth.admin import UserAdmin
 from django.contrib.auth.models import User
 
 from .models import (
+    CompanyActivityLocation,
     Department,
     Document,
     DocumentCategory,
@@ -45,6 +46,30 @@ class PortalUserAdmin(UserAdmin):
 @admin.register(PortalSetting)
 class PortalSettingAdmin(admin.ModelAdmin):
     fieldsets = ((None, {"fields": ("company_name", "tagline", "phone", "email", "address")}),)
+
+
+@admin.register(CompanyActivityLocation)
+class CompanyActivityLocationAdmin(admin.ModelAdmin):
+    fieldsets = (
+        ("Описание", {"fields": ("city", "region", "equipment_count", "equipment_types", "is_active")}),
+        ("Геопозиция", {"fields": ("latitude", "longitude")}),
+        ("Отображение метки", {"fields": ("marker_color", "marker_icon", "label_position", "sort_order")}),
+        ("Позиция на старой схеме", {"fields": ("map_x", "map_y"), "classes": ("collapse",)}),
+    )
+    list_display = (
+        "city",
+        "region",
+        "equipment_count",
+        "latitude",
+        "longitude",
+        "marker_color",
+        "label_position",
+        "sort_order",
+        "is_active",
+    )
+    list_filter = ("is_active", "region")
+    search_fields = ("city", "region", "equipment_types")
+    list_editable = ("equipment_count", "marker_color", "label_position", "sort_order", "is_active")
 
 
 @admin.register(Department)

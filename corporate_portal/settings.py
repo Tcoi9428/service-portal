@@ -114,6 +114,13 @@ STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
 MEDIA_URL = "media/"
 MEDIA_ROOT = BASE_DIR / "media"
 
+YANDEX_MAPS_API_KEY = os.getenv("YANDEX_MAPS_API_KEY", "")
+YANDEX_MAP_CENTER = [
+    float(os.getenv("YANDEX_MAP_CENTER_LON", "60.597465")),
+    float(os.getenv("YANDEX_MAP_CENTER_LAT", "56.838011")),
+]
+YANDEX_MAP_ZOOM = int(os.getenv("YANDEX_MAP_ZOOM", "4"))
+
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 LOGIN_URL = "portal:login"

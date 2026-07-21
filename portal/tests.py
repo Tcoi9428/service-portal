@@ -5,11 +5,11 @@ from io import BytesIO
 from django.contrib.auth.models import User
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 from openpyxl import load_workbook
 
-from .models import Enterprise, Equipment, OperationLocation, RepairSite, RuntimeEntry
+from .models import CompanyActivityLocation, Enterprise, Equipment, OperationLocation, RepairSite, RuntimeEntry
 
 
 class PortalSmokeTests(TestCase):
@@ -18,6 +18,7 @@ class PortalSmokeTests(TestCase):
     def test_public_pages_render(self):
         routes = [
             reverse("portal:home"),
+            reverse("portal:about"),
             reverse("portal:news_list"),
             reverse("portal:documents"),
             reverse("portal:directory"),
@@ -34,6 +35,52 @@ class PortalSmokeTests(TestCase):
         self.assertContains(response, "hero-mining-service.png")
         self.assertContains(response, "portal/js/parallax.js")
         self.assertContains(response, "data-parallax-hero")
+
+    def test_about_page_contains_active_activity_location(self):
+        CompanyActivityLocation.objects.create(
+            city="Кемерово",
+            region="Кемеровская область",
+            equipment_count=13,
+            equipment_types="ПДМ, шахтные самосвалы",
+            map_x=57.1,
+            map_y=73.0,
+            is_active=True,
+        )
+        CompanyActivityLocation.objects.create(
+            city="Скрытая площадка",
+            equipment_count=1,
+            equipment_types="Тестовая техника",
+            map_x=10,
+            map_y=10,
+            is_active=False,
+        )
+
+        response = self.client.get(reverse("portal:about"), HTTP_HOST="127.0.0.1")
+
+        self.assertContains(response, "russia-map.png")
+        self.assertContains(response, "Кемерово")
+        self.assertContains(response, "13")
+        self.assertContains(response, "ПДМ, шахтные самосвалы")
+        self.assertNotContains(response, "Скрытая площадка")
+
+
+    @override_settings(YANDEX_MAPS_API_KEY="test-key")
+    def test_about_page_connects_yandex_map_when_api_key_exists(self):
+        CompanyActivityLocation.objects.create(
+            city="Test city",
+            equipment_count=2,
+            equipment_types="PDM",
+            latitude=55.3909,
+            longitude=86.0468,
+            map_x=57.1,
+            map_y=73.0,
+        )
+
+        response = self.client.get(reverse("portal:about"), HTTP_HOST="127.0.0.1")
+
+        self.assertContains(response, "api-maps.yandex.ru/v3/")
+        self.assertContains(response, "portal/js/activity_map.js")
+        self.assertContains(response, "86.0468")
 
 
 class PasswordValidationTests(TestCase):

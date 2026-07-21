@@ -1,0 +1,75 @@
+{% extends "portal/base.html" %}
+{% load static %}
+
+{% block title %}О компании · {{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}{% endblock %}
+
+{% block content %}
+<section class="page-hero about-hero">
+    <p class="eyebrow">О компании</p>
+    <h1>{{ portal_settings.company_name|default:"Сервис-Инжиниринг" }}</h1>
+    <p>Проектирование, ремонт и техническое обслуживание шахтной техники с опорой на инженерную экспертизу, производственную дисциплину и прозрачный учет состояния оборудования.</p>
+</section>
+
+<section class="content-band about-intro">
+    <div class="about-intro-text">
+        <p class="eyebrow">Инженерный сервис</p>
+        <h2>Комплексная поддержка парка горно-шахтной техники</h2>
+        <p>
+            Компания сопровождает жизненный цикл оборудования: от анализа технического состояния и проектных решений до ремонта узлов, сервисного обслуживания и контроля наработки машин. В работе используются единые справочники техники, эксплуатационных локаций и ремонтных участков.
+        </p>
+        <p>
+            Такой подход помогает видеть реальную загрузку парка, планировать ремонты, управлять гарантийными обязательствами и быстрее принимать решения по эксплуатации техники на удаленных площадках.
+        </p>
+    </div>
+    <div class="about-intro-media">
+        <img src="{% static 'portal/img/hero-mining-service.png' %}" alt="Обслуживание шахтной техники">
+    </div>
+</section>
+
+<section class="content-band activity-map-section">
+    <div class="section-heading inline">
+        <div>
+            <p class="eyebrow">География деятельности</p>
+            <h2>Площадки обслуживания</h2>
+        </div>
+        <span class="muted">Метки настраиваются в админке</span>
+    </div>
+
+    <div class="activity-map-shell">
+        {{ activity_map_points|json_script:"activity-map-points" }}
+        {{ yandex_map_center|json_script:"activity-map-center" }}
+        <div
+            class="activity-map"
+            id="activity-yandex-map"
+            aria-label="Карта деятельности компании"
+            data-yandex-api-key="{{ yandex_maps_api_key }}"
+            data-map-zoom="{{ yandex_map_zoom }}"
+        >
+            {% if not yandex_maps_api_key %}
+                <img class="activity-map-base" src="{% static 'portal/img/russia-map.png' %}" alt="Карта России">
+            {% endif %}
+
+            {% if not activity_locations %}
+                <div class="activity-map-empty">
+                    <strong>Точки деятельности пока не добавлены</strong>
+                    <span>Добавьте их в админке в разделе «Карта деятельности».</span>
+                </div>
+            {% endif %}
+        </div>
+        <div class="activity-map-list">
+            {% for location in activity_locations %}
+                <article class="activity-card activity-card-static">
+                    <strong>{{ location.city }}</strong>
+                    {% if location.region %}<small>{{ location.region }}</small>{% endif %}
+                    <p><b>{{ location.equipment_count }}</b> ед. техники</p>
+                    <span>{{ location.equipment_types }}</span>
+                </article>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% if yandex_maps_api_key %}
+    <script src="https://api-maps.yandex.ru/v3/?apikey={{ yandex_maps_api_key }}&lang=ru_RU"></script>
+    <script src="{% static 'portal/js/activity_map.js' %}" defer></script>
+{% endif %}
+{% endblock %}

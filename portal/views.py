@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
@@ -13,6 +14,7 @@ from openpyxl.utils import get_column_letter
 
 from .forms import RegistrationForm, RuntimeExportForm, RuntimeSelectionForm
 from .models import (
+    CompanyActivityLocation,
     Department,
     Document,
     DocumentCategory,
@@ -37,6 +39,34 @@ def home(request):
         "albums": GalleryAlbum.objects.filter(is_visible=True)[:3],
     }
     return render(request, "portal/home.html", context)
+
+
+def about(request):
+    activity_locations = CompanyActivityLocation.objects.filter(is_active=True)
+    activity_map_points = [
+        {
+            "city": location.city,
+            "region": location.region,
+            "equipment_count": location.equipment_count,
+            "equipment_types": location.equipment_types,
+            "coordinates": [float(location.longitude), float(location.latitude)],
+            "marker_color": location.marker_color,
+            "marker_icon": location.marker_icon,
+            "label_position": location.label_position,
+        }
+        for location in activity_locations
+    ]
+    return render(
+        request,
+        "portal/about.html",
+        {
+            "activity_locations": activity_locations,
+            "activity_map_points": activity_map_points,
+            "yandex_maps_api_key": settings.YANDEX_MAPS_API_KEY,
+            "yandex_map_center": settings.YANDEX_MAP_CENTER,
+            "yandex_map_zoom": settings.YANDEX_MAP_ZOOM,
+        },
+    )
 
 
 def register(request):
