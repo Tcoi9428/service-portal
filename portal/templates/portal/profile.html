@@ -1,0 +1,86 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Личный кабинет{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Профиль</p>
+    <h1>Личный кабинет</h1>
+    <p>{{ request.user.get_full_name|default:request.user.username }}</p>
+</section>
+
+<section class="content-band profile-layout">
+    <article class="profile-panel profile-summary">
+        <div class="profile-avatar">{{ request.user.username|slice:":1"|upper }}</div>
+        <div>
+            <h2>{{ request.user.get_full_name|default:request.user.username }}</h2>
+            <p>{{ request.user.email|default:"Email не указан" }}</p>
+            <span>{{ request.user.is_superuser|yesno:"Администратор,Пользователь" }}</span>
+        </div>
+    </article>
+
+    <article class="profile-panel">
+        <h2>Данные сотрудника</h2>
+        {% if employee %}
+            <dl class="profile-list">
+                <dt>Должность</dt>
+                <dd>{{ employee.position }}</dd>
+                <dt>Подразделение</dt>
+                <dd>{{ employee.department|default:"Не указано" }}</dd>
+                <dt>Ремонтный участок</dt>
+                <dd>{{ employee.repair_site|default:"Не указан" }}</dd>
+                <dt>Телефон</dt>
+                <dd>{{ employee.phone|default:"Не указан" }}</dd>
+                <dt>Кабинет / участок</dt>
+                <dd>{{ employee.office|default:"Не указан" }}</dd>
+            </dl>
+        {% else %}
+            <p class="muted">Профиль сотрудника не привязан к учетной записи.</p>
+        {% endif %}
+    </article>
+
+    <article class="profile-panel">
+        <h2>Доступы</h2>
+        {% if request.user.is_staff or request.user.is_superuser %}
+            <a class="button primary" href="{% url 'admin:index' %}">Перейти в админку</a>
+        {% endif %}
+        {% if can_use_engineering_documents %}
+            <a class="button primary" href="{% url 'portal:engineering_documents' %}">Журнал КД</a>
+        {% endif %}
+        {% if can_manage_engineering_coefficients %}
+            <a class="button primary" href="{% url 'portal:engineering_coefficients' %}">Настройка показателей эффективности - Инжиниринг</a>
+        {% endif %}
+        <div class="profile-access-list">
+            {% for site in repair_sites %}
+                <span>{{ site.title }}</span>
+            {% empty %}
+                <p class="muted">Доступ к ремонтным участкам не настроен.</p>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="profile-panel">
+        <h2>Наработка</h2>
+        <p class="profile-metric">{{ runtime_count }}</p>
+        <span class="muted">Записей внесено пользователем</span>
+        <div class="profile-actions">
+            <a class="button primary" href="{% url 'portal:runtime_dashboard' %}">Открыть журнал</a>
+        </div>
+    </article>
+
+    <article class="profile-panel profile-wide">
+        <h2>Последняя активность</h2>
+        <div class="table-list">
+            {% for entry in latest_runtime_entries %}
+                <div class="table-row profile-runtime-row">
+                    <strong>{{ entry.equipment }}</strong>
+                    <span>{{ entry.location }}</span>
+                    <small>{{ entry.meter_date|date:"d.m.Y" }} · {{ entry.meter_value }} м/ч</small>
+                </div>
+            {% empty %}
+                <p class="muted">Записей наработки пока нет.</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+{% endblock %}

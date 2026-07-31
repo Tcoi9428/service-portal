@@ -137,6 +137,299 @@ class EngineeringDirection(TimeStampedModel):
         return self.title
 
 
+class EngineeringWeightedReference(TimeStampedModel):
+    name = models.CharField("наименование", max_length=180)
+    weight = models.DecimalField("вес", max_digits=10, decimal_places=3, default=1)
+    description = models.TextField("описание", blank=True)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_active = models.BooleanField("активно", default=True)
+
+    class Meta:
+        abstract = True
+        ordering = ["sort_order", "name"]
+
+    def __str__(self):
+        return self.name
+
+
+class EngineeringDocumentKind(EngineeringWeightedReference):
+    collection_format = models.CharField("формат КД по сборнику", max_length=120, blank=True)
+
+    class Meta(EngineeringWeightedReference.Meta):
+        verbose_name = "тип КД"
+        verbose_name_plural = "инжиниринг: типы КД"
+
+
+class EngineeringActualFormat(EngineeringWeightedReference):
+    class Meta(EngineeringWeightedReference.Meta):
+        verbose_name = "фактический формат"
+        verbose_name_plural = "инжиниринг: фактические форматы"
+
+
+class EngineeringNoveltyGroup(EngineeringWeightedReference):
+    class Meta(EngineeringWeightedReference.Meta):
+        verbose_name = "группа новизны"
+        verbose_name_plural = "инжиниринг: группы новизны"
+
+
+class EngineeringComplexityGroup(EngineeringWeightedReference):
+    class Meta(EngineeringWeightedReference.Meta):
+        verbose_name = "группа сложности"
+        verbose_name_plural = "инжиниринг: группы сложности"
+
+
+class EngineeringSpecialCondition(TimeStampedModel):
+    name = models.CharField("наименование", max_length=180)
+    weight = models.DecimalField("вес", max_digits=10, decimal_places=3, default=1)
+    sort_order = models.PositiveIntegerField("порядок", default=100)
+    is_active = models.BooleanField("активно", default=True)
+
+    class Meta:
+        ordering = ["sort_order", "name"]
+        verbose_name = "особое условие"
+        verbose_name_plural = "инжиниринг: особые условия"
+
+    def __str__(self):
+        return self.name
+
+
+class EngineeringFormatCoefficient(TimeStampedModel):
+    collection_format = models.CharField("формат КД по сборнику", max_length=120)
+    actual_format = models.CharField("фактический формат", max_length=120)
+    coefficient = models.DecimalField("коэффициент Кф", max_digits=10, decimal_places=4)
+
+    class Meta:
+        ordering = ["collection_format", "actual_format"]
+        unique_together = ("collection_format", "actual_format")
+        verbose_name = "коэффициент формата"
+        verbose_name_plural = "инжиниринг: коэффициенты форматов"
+
+    def __str__(self):
+        return f"{self.collection_format} -> {self.actual_format}: {self.coefficient}"
+
+
+class EngineeringDocumentKindPrice(TimeStampedModel):
+    document_kind = models.OneToOneField(
+        EngineeringDocumentKind,
+        verbose_name="тип КД",
+        related_name="price_setting",
+        on_delete=models.CASCADE,
+    )
+    price = models.DecimalField("цена Кц", max_digits=12, decimal_places=4)
+
+    class Meta:
+        ordering = ["document_kind__name"]
+        verbose_name = "цена типа КД"
+        verbose_name_plural = "инжиниринг: цены типов КД"
+
+    def __str__(self):
+        return f"{self.document_kind}: {self.price}"
+
+
+class EngineeringComplexityCoefficient(TimeStampedModel):
+    document_kind = models.ForeignKey(
+        EngineeringDocumentKind,
+        verbose_name="тип КД",
+        related_name="complexity_coefficients",
+        on_delete=models.CASCADE,
+    )
+    novelty_group = models.ForeignKey(
+        EngineeringNoveltyGroup,
+        verbose_name="группа новизны",
+        related_name="complexity_coefficients",
+        on_delete=models.CASCADE,
+    )
+    complexity_group = models.ForeignKey(
+        EngineeringComplexityGroup,
+        verbose_name="группа сложности",
+        related_name="complexity_coefficients",
+        on_delete=models.CASCADE,
+    )
+    coefficient = models.DecimalField("коэффициент Кт", max_digits=10, decimal_places=4)
+
+    class Meta:
+        ordering = ["document_kind__name", "novelty_group__name", "complexity_group__name"]
+        unique_together = ("document_kind", "novelty_group", "complexity_group")
+        verbose_name = "коэффициент сложности"
+        verbose_name_plural = "инжиниринг: коэффициенты сложности"
+
+    def __str__(self):
+        return f"{self.document_kind} / {self.novelty_group} / {self.complexity_group}: {self.coefficient}"
+
+
+class EngineeringInflationRate(TimeStampedModel):
+    start_date = models.DateField("дата начала действия")
+    end_date = models.DateField("дата конца действия", null=True, blank=True)
+    value = models.DecimalField("значение", max_digits=10, decimal_places=4)
+    is_active = models.BooleanField("активно", default=True)
+
+    class Meta:
+        ordering = ["-start_date"]
+        verbose_name = "коэффициент инфляции"
+        verbose_name_plural = "инжиниринг: коэффициенты инфляции"
+
+    def __str__(self):
+        period_end = self.end_date.strftime("%d.%m.%Y") if self.end_date else "без окончания"
+        return f"{self.value} ({self.start_date:%d.%m.%Y} - {period_end})"
+
+
+class EngineeringMonthlyCoefficient(TimeStampedModel):
+    reporting_month = models.PositiveSmallIntegerField("отчетный месяц")
+    reporting_year = models.PositiveSmallIntegerField("отчетный год")
+    stage_coefficient = models.DecimalField("коэффициент стадийности", max_digits=10, decimal_places=4)
+    inflation_rate = models.DecimalField("коэффициент инфляции", max_digits=10, decimal_places=4)
+    comment = models.CharField("комментарий", max_length=240, blank=True)
+
+    class Meta:
+        ordering = ["-reporting_year", "-reporting_month"]
+        unique_together = ("reporting_month", "reporting_year")
+        verbose_name = "помесячный коэффициент ИКО"
+        verbose_name_plural = "инжиниринг: помесячные коэффициенты"
+
+    def __str__(self):
+        return f"{self.reporting_month:02d}.{self.reporting_year}: {self.stage_coefficient} / {self.inflation_rate}"
+
+
+class EngineeringPerformanceCoefficient(TimeStampedModel):
+    code = models.CharField("обозначение коэффициента", max_length=40, unique=True)
+    description = models.TextField("описание коэффициента", blank=True)
+    default_value = models.DecimalField("значение по умолчанию", max_digits=10, decimal_places=4, default=1)
+    is_active = models.BooleanField("активный", default=True)
+
+    class Meta:
+        ordering = ["code"]
+        verbose_name = "коэффициент эффективности ИКО"
+        verbose_name_plural = "инжиниринг: коэффициенты эффективности"
+
+    def __str__(self):
+        return self.code
+
+
+class EngineeringEmployeePerformanceCoefficient(TimeStampedModel):
+    employee = models.ForeignKey(
+        "Employee",
+        verbose_name="сотрудник",
+        related_name="engineering_performance_values",
+        on_delete=models.CASCADE,
+    )
+    coefficient = models.ForeignKey(
+        EngineeringPerformanceCoefficient,
+        verbose_name="коэффициент",
+        related_name="employee_values",
+        on_delete=models.CASCADE,
+    )
+    reporting_month = models.PositiveSmallIntegerField("отчетный месяц")
+    reporting_year = models.PositiveSmallIntegerField("отчетный год")
+    value = models.DecimalField("значение", max_digits=10, decimal_places=4)
+
+    class Meta:
+        ordering = ["-reporting_year", "-reporting_month", "employee__full_name", "coefficient__code"]
+        unique_together = ("employee", "coefficient", "reporting_month", "reporting_year")
+        verbose_name = "значение коэффициента эффективности ИКО"
+        verbose_name_plural = "инжиниринг: значения коэффициентов эффективности"
+
+    def __str__(self):
+        return f"{self.employee} · {self.coefficient} · {self.reporting_month:02d}.{self.reporting_year}: {self.value}"
+
+
+class EngineeringEmployeePerformanceAverage(TimeStampedModel):
+    employee = models.ForeignKey(
+        "Employee",
+        verbose_name="сотрудник",
+        related_name="engineering_performance_averages",
+        on_delete=models.CASCADE,
+    )
+    reporting_month = models.PositiveSmallIntegerField("отчетный месяц")
+    reporting_year = models.PositiveSmallIntegerField("отчетный год")
+    value = models.DecimalField("средний коэффициент", max_digits=10, decimal_places=4)
+
+    class Meta:
+        ordering = ["-reporting_year", "-reporting_month", "employee__full_name"]
+        unique_together = ("employee", "reporting_month", "reporting_year")
+        verbose_name = "средний коэффициент эффективности ИКО"
+        verbose_name_plural = "инжиниринг: средние коэффициенты эффективности"
+
+    def __str__(self):
+        return f"{self.employee} · {self.reporting_month:02d}.{self.reporting_year}: {self.value}"
+
+
+class EngineeringDocumentEntry(TimeStampedModel):
+    unique_identifier = models.CharField("уникальный идентификатор записи", max_length=120, unique=True)
+    document_kind = models.ForeignKey(
+        EngineeringDocumentKind,
+        verbose_name="тип КД",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+    )
+    actual_format = models.ForeignKey(
+        EngineeringActualFormat,
+        verbose_name="фактический формат",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+    )
+    novelty_group = models.ForeignKey(
+        EngineeringNoveltyGroup,
+        verbose_name="группа новизны",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+    )
+    complexity_group = models.ForeignKey(
+        EngineeringComplexityGroup,
+        verbose_name="группа сложности",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+    )
+    special_condition = models.ForeignKey(
+        EngineeringSpecialCondition,
+        verbose_name="особые условия",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+    )
+    stage_coefficient = models.DecimalField("коэффициент стадийности", max_digits=10, decimal_places=4, null=True, blank=True)
+    collection_format = models.CharField("формат КД по сборнику", max_length=120, blank=True)
+    format_coefficient = models.DecimalField("Кф", max_digits=10, decimal_places=4, null=True, blank=True)
+    special_condition_coefficient = models.DecimalField("Ку", max_digits=10, decimal_places=4, null=True, blank=True)
+    document_kind_price = models.DecimalField("Кц", max_digits=12, decimal_places=4, null=True, blank=True)
+    complexity_coefficient = models.DecimalField("Кт", max_digits=10, decimal_places=4, null=True, blank=True)
+    kl_quantity = models.DecimalField("количество Кл.", max_digits=10, decimal_places=3, null=True, blank=True)
+    inflation_rate_record = models.ForeignKey(
+        EngineeringInflationRate,
+        verbose_name="период коэффициента инфляции",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+    monthly_coefficient = models.ForeignKey(
+        EngineeringMonthlyCoefficient,
+        verbose_name="помесячная настройка коэффициентов",
+        related_name="document_entries",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
+    inflation_rate = models.DecimalField("коэффициент инфляции", max_digits=10, decimal_places=4)
+    drawing_name = models.CharField("наименование чертежа", max_length=240)
+    reporting_month = models.PositiveSmallIntegerField("отчетный месяц")
+    reporting_year = models.PositiveSmallIntegerField("отчетный год")
+    drawing_designation = models.CharField("обозначение чертежа", max_length=180)
+    calculated_total = models.DecimalField("итоговая сумма", max_digits=18, decimal_places=4, null=True, blank=True)
+    entered_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="внес пользователь",
+        related_name="engineering_document_entries",
+        on_delete=models.PROTECT,
+    )
+
+    class Meta:
+        ordering = ["-reporting_year", "-reporting_month", "drawing_designation"]
+        verbose_name = "строка журнала КД"
+        verbose_name_plural = "инжиниринг: журнал КД"
+
+    def __str__(self):
+        return f"{self.unique_identifier} · {self.drawing_designation}"
+
+
 class Department(TimeStampedModel):
     title = models.CharField("подразделение", max_length=160)
     description = models.TextField("описание", blank=True)

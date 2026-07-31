@@ -1,0 +1,325 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Журнал КД{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Инженерно-конструкторский отдел</p>
+    <h1>Журнал регистрации конструкторской документации</h1>
+    <p>Заполните строки таблицы и сохраните пакет записей одной операцией.</p>
+</section>
+
+<section class="content-band engineering-documents-layout engineering-documents-wide-band">
+    <form class="engineering-sheet" method="post" data-engineering-formset>
+        {% csrf_token %}
+        {{ formset.management_form }}
+
+        {% if formset.non_form_errors %}
+            <div class="form-errors">{{ formset.non_form_errors }}</div>
+        {% endif %}
+
+        <div class="engineering-sheet-toolbar engineering-registration-toolbar">
+            <div class="engineering-period-inline">
+                <div>
+                    <label for="{{ period_form.reporting_month.id_for_label }}">{{ period_form.reporting_month.label }}</label>
+                    {{ period_form.reporting_month }}
+                </div>
+                <div>
+                    <label for="{{ period_form.reporting_year.id_for_label }}">{{ period_form.reporting_year.label }}</label>
+                    {{ period_form.reporting_year }}
+                </div>
+            </div>
+            <div class="engineering-row-tools">
+                <button class="button secondary engineering-add-row" type="button" data-add-engineering-row>
+                    <span aria-hidden="true">+</span>
+                    Добавить строку
+                </button>
+                <label class="button secondary engineering-import-button">
+                    <span>Загрузить файл</span>
+                    <small>Excel или CSV</small>
+                    <input type="file" accept=".xlsx,.xlsm,.csv" data-engineering-import-file>
+                </label>
+                <p class="engineering-import-status" data-engineering-import-status></p>
+            </div>
+        </div>
+
+        <div class="engineering-sheet-table">
+            <div class="engineering-sheet-grid engineering-sheet-head">
+                <span>Наименование чертежа</span>
+                <span>Обозначение чертежа</span>
+                <span>Особые условия</span>
+                <span>Тип КД</span>
+                <span>Формат КД по сборнику</span>
+                <span>Фактический формат</span>
+                <span>Группа новизны</span>
+                <span>Группа сложности</span>
+                <span>Коэффициент стадийности</span>
+                <span>Коэффициент инфляции</span>
+                <span>Количество Кл.</span>
+                <span>Итоговая сумма</span>
+                <span>Действие</span>
+            </div>
+
+            <div data-engineering-rows>
+                {% for form in formset %}
+                    <div class="engineering-sheet-grid engineering-sheet-row">
+                        <label><span>Наименование чертежа</span>{{ form.drawing_name }}</label>
+                        <label><span>Обозначение чертежа</span>{{ form.drawing_designation }}</label>
+                        <label><span>Особые условия</span>{{ form.special_condition }}</label>
+                        <label><span>Тип КД</span>{{ form.document_kind }}</label>
+                        <div class="engineering-readonly-cell"><span>Формат КД по сборнику</span><strong data-collection-format>-</strong></div>
+                        <label><span>Фактический формат</span>{{ form.actual_format }}</label>
+                        <label><span>Группа новизны</span>{{ form.novelty_group }}</label>
+                        <label><span>Группа сложности</span>{{ form.complexity_group }}</label>
+                        <div class="engineering-readonly-cell"><span>Коэффициент стадийности</span><strong data-stage-coefficient>-</strong></div>
+                        <div class="engineering-readonly-cell"><span>Коэффициент инфляции</span><strong data-inflation-rate>-</strong></div>
+                        <label><span>Количество Кл.</span>{{ form.kl_quantity }}</label>
+                        <div class="engineering-readonly-cell engineering-total-cell"><span>Итоговая сумма</span><strong data-calculated-total>-</strong></div>
+                        <div class="engineering-row-action">
+                            <button class="engineering-delete-row" type="button" title="Удалить строку" data-delete-engineering-row>
+                                <span aria-hidden="true">×</span>
+                                <span class="sr-only">Удалить строку</span>
+                            </button>
+                        </div>
+                    </div>
+                    {% if form.errors %}
+                        <div class="engineering-row-errors">{{ form.errors }}</div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <template data-engineering-empty-row>
+            <div class="engineering-sheet-grid engineering-sheet-row">
+                <label><span>Наименование чертежа</span>{{ formset.empty_form.drawing_name }}</label>
+                <label><span>Обозначение чертежа</span>{{ formset.empty_form.drawing_designation }}</label>
+                <label><span>Особые условия</span>{{ formset.empty_form.special_condition }}</label>
+                <label><span>Тип КД</span>{{ formset.empty_form.document_kind }}</label>
+                <div class="engineering-readonly-cell"><span>Формат КД по сборнику</span><strong data-collection-format>-</strong></div>
+                <label><span>Фактический формат</span>{{ formset.empty_form.actual_format }}</label>
+                <label><span>Группа новизны</span>{{ formset.empty_form.novelty_group }}</label>
+                <label><span>Группа сложности</span>{{ formset.empty_form.complexity_group }}</label>
+                <div class="engineering-readonly-cell"><span>Коэффициент стадийности</span><strong data-stage-coefficient>-</strong></div>
+                <div class="engineering-readonly-cell"><span>Коэффициент инфляции</span><strong data-inflation-rate>-</strong></div>
+                <label><span>Количество Кл.</span>{{ formset.empty_form.kl_quantity }}</label>
+                <div class="engineering-readonly-cell engineering-total-cell"><span>Итоговая сумма</span><strong data-calculated-total>-</strong></div>
+                <div class="engineering-row-action">
+                    <button class="engineering-delete-row" type="button" title="Удалить строку" data-delete-engineering-row>
+                        <span aria-hidden="true">×</span>
+                        <span class="sr-only">Удалить строку</span>
+                    </button>
+                </div>
+            </div>
+        </template>
+
+        <div class="runtime-actions">
+            <a class="button secondary" href="{% url 'portal:profile' %}">Назад в личный кабинет</a>
+            <button class="button primary" type="submit">Сохранить строки</button>
+        </div>
+    </form>
+
+    <article class="profile-panel profile-wide">
+        <h2>Последние внесенные записи</h2>
+        <div class="engineering-recent-list">
+            {% for entry in recent_entries %}
+                <div class="engineering-recent-row">
+                    <strong class="engineering-recent-title">{{ entry.drawing_designation }} · {{ entry.drawing_name }}</strong>
+                    <span><b>Особые условия:</b> {{ entry.special_condition }}</span>
+                    <span><b>Тип КД:</b> {{ entry.document_kind }}</span>
+                    <span><b>Формат КД по сборнику:</b> {{ entry.collection_format|default:"-" }}</span>
+                    <span><b>Фактический формат:</b> {{ entry.actual_format }}</span>
+                    <span><b>Группа новизны:</b> {{ entry.novelty_group }}</span>
+                    <span><b>Группа сложности:</b> {{ entry.complexity_group }}</span>
+                    <span><b>Коэффициент стадийности:</b> {{ entry.stage_coefficient|floatformat:-2 }}</span>
+                    <span><b>Коэффициент инфляции:</b> {{ entry.inflation_rate|floatformat:-2 }}</span>
+                    <span><b>Количество Кл.:</b> {{ entry.kl_quantity|floatformat:-2 }}</span>
+                    <strong class="engineering-recent-total">Итоговая сумма: {{ entry.calculated_total|floatformat:-2 }}</strong>
+                </div>
+            {% empty %}
+                <p class="muted">Записей пока нет.</p>
+            {% endfor %}
+        </div>
+    </article>
+</section>
+
+{{ monthly_coefficients|json_script:"engineering-monthly-coefficients" }}
+{{ calculation_data|json_script:"engineering-calculation-data" }}
+
+<script>
+    const engineeringFormset = document.querySelector("[data-engineering-formset]");
+    const engineeringRows = document.querySelector("[data-engineering-rows]");
+    const engineeringEmptyRow = document.querySelector("[data-engineering-empty-row]");
+    const engineeringTotalForms = document.querySelector("#id_form-TOTAL_FORMS");
+    const reportingMonth = document.querySelector("#id_reporting_month");
+    const reportingYear = document.querySelector("#id_reporting_year");
+    const engineeringImportFile = document.querySelector("[data-engineering-import-file]");
+    const engineeringImportStatus = document.querySelector("[data-engineering-import-status]");
+    const monthlyCoefficients = JSON.parse(document.querySelector("#engineering-monthly-coefficients")?.textContent || "{}");
+    const calculationData = JSON.parse(document.querySelector("#engineering-calculation-data")?.textContent || "{}");
+
+    const parseDecimal = (value) => Number.parseFloat((value || "").toString().replace(",", "."));
+    const displayNumber = (value) => Number.isFinite(value)
+        ? value.toLocaleString("ru-RU", { maximumFractionDigits: 2 })
+        : "-";
+    const coefficientKey = () => `${reportingYear?.value || ""}-${reportingMonth?.value || ""}`;
+
+    const rowValue = (row, fieldName) => row.querySelector(`[name$="-${fieldName}"]`)?.value || "";
+    const engineeringManualFields = [
+        "drawing_name",
+        "drawing_designation",
+        "special_condition",
+        "document_kind",
+        "actual_format",
+        "novelty_group",
+        "complexity_group",
+        "kl_quantity",
+    ];
+    const optionText = (row, fieldName) => {
+        const field = row.querySelector(`[name$="-${fieldName}"]`);
+        return field?.selectedOptions?.[0]?.textContent?.trim() || "";
+    };
+    const normalizeText = (value) => (value || "").toString().trim().toLocaleLowerCase("ru-RU").replace(/\s+/g, " ");
+
+    const renderEngineeringRow = (row) => {
+        const monthly = monthlyCoefficients[coefficientKey()];
+        const documentKindId = rowValue(row, "document_kind");
+        const actualFormatName = optionText(row, "actual_format");
+        const noveltyGroupId = rowValue(row, "novelty_group");
+        const complexityGroupId = rowValue(row, "complexity_group");
+        const specialConditionId = rowValue(row, "special_condition");
+        const documentKind = calculationData.document_kinds?.[documentKindId] || {};
+        const collectionFormat = documentKind.collection_format || "";
+        const kf = parseDecimal(calculationData.format_coefficients?.[`${collectionFormat}|${actualFormatName}`]);
+        const ku = parseDecimal(calculationData.special_conditions?.[specialConditionId]);
+        const ks = parseDecimal(monthly?.stage_coefficient);
+        const ki = parseDecimal(monthly?.inflation_rate);
+        const kc = parseDecimal(documentKind.price);
+        const kt = parseDecimal(calculationData.complexity_coefficients?.[`${documentKindId}|${noveltyGroupId}|${complexityGroupId}`]);
+        const kl = parseDecimal(rowValue(row, "kl_quantity"));
+        const total = kf * ku * ks * ki * kc * kt * kl;
+
+        row.querySelector("[data-collection-format]").textContent = collectionFormat || "-";
+        row.querySelector("[data-stage-coefficient]").textContent = displayNumber(parseDecimal(monthly?.stage_coefficient));
+        row.querySelector("[data-inflation-rate]").textContent = displayNumber(parseDecimal(monthly?.inflation_rate));
+        row.querySelector("[data-calculated-total]").textContent = displayNumber(total);
+    };
+
+    const renderEngineeringRows = () => {
+        engineeringRows?.querySelectorAll(".engineering-sheet-row").forEach(renderEngineeringRow);
+    };
+
+    const reindexEngineeringRows = () => {
+        if (!engineeringRows || !engineeringTotalForms) return;
+        const rows = Array.from(engineeringRows.querySelectorAll(".engineering-sheet-row"));
+        rows.forEach((row, index) => {
+            row.querySelectorAll("input, select, textarea, label").forEach((element) => {
+                ["name", "id", "for"].forEach((attribute) => {
+                    const value = element.getAttribute(attribute);
+                    if (value) {
+                        element.setAttribute(attribute, value.replace(/form-\d+-/g, `form-${index}-`).replace(/id_form-\d+-/g, `id_form-${index}-`));
+                    }
+                });
+            });
+        });
+        engineeringTotalForms.value = rows.length;
+    };
+
+    const addEngineeringRow = (rowData = {}) => {
+        if (!engineeringFormset || !engineeringRows || !engineeringEmptyRow || !engineeringTotalForms) return;
+        const index = Number.parseInt(engineeringTotalForms.value, 10);
+        const rowHtml = engineeringEmptyRow.innerHTML.replaceAll("__prefix__", index);
+        engineeringRows.insertAdjacentHTML("beforeend", rowHtml);
+        engineeringTotalForms.value = index + 1;
+        const row = engineeringRows.lastElementChild;
+        applyEngineeringImportRow(row, rowData);
+        renderEngineeringRow(row);
+    };
+
+    const setEngineeringControlValue = (row, fieldName, value) => {
+        const field = row.querySelector(`[name$="-${fieldName}"]`);
+        if (!field || value === undefined || value === null || value === "") return;
+        if (field.tagName === "SELECT") {
+            const normalizedValue = normalizeText(value);
+            const option = Array.from(field.options).find((item) => (
+                normalizeText(item.textContent) === normalizedValue
+                || normalizeText(item.value) === normalizedValue
+            ));
+            if (option) field.value = option.value;
+            return;
+        }
+        field.value = value;
+    };
+
+    const applyEngineeringImportRow = (row, rowData) => {
+        if (!row || !rowData) return;
+        engineeringManualFields.forEach((fieldName) => setEngineeringControlValue(row, fieldName, rowData[fieldName]));
+    };
+
+    const isBlankEngineeringRow = (row) => engineeringManualFields.every((fieldName) => !rowValue(row, fieldName));
+
+    document.querySelector("[data-add-engineering-row]")?.addEventListener("click", () => {
+        addEngineeringRow();
+    });
+
+    engineeringImportFile?.addEventListener("change", async () => {
+        const file = engineeringImportFile.files?.[0];
+        if (!file) return;
+        const formData = new FormData();
+        formData.append("file", file);
+        if (engineeringImportStatus) engineeringImportStatus.textContent = "Файл загружается...";
+        try {
+            const response = await fetch("{% url 'portal:engineering_documents_import' %}", {
+                method: "POST",
+                headers: {"X-CSRFToken": document.querySelector("[name=csrfmiddlewaretoken]")?.value || ""},
+                body: formData,
+            });
+            const payload = await response.json();
+            if (!response.ok) throw new Error(payload.error || "Не удалось импортировать файл.");
+            const rows = payload.rows || [];
+            const reusableRow = Array.from(engineeringRows?.querySelectorAll(".engineering-sheet-row") || []).find(isBlankEngineeringRow);
+            rows.forEach((rowData, index) => {
+                if (index === 0 && reusableRow) {
+                    applyEngineeringImportRow(reusableRow, rowData);
+                    renderEngineeringRow(reusableRow);
+                    return;
+                }
+                addEngineeringRow(rowData);
+            });
+            renderEngineeringRows();
+            if (engineeringImportStatus) {
+                engineeringImportStatus.textContent = rows.length
+                    ? `Добавлено строк из файла: ${rows.length}.`
+                    : "В файле не найдено строк для импорта.";
+            }
+        } catch (error) {
+            if (engineeringImportStatus) engineeringImportStatus.textContent = error.message;
+        } finally {
+            engineeringImportFile.value = "";
+        }
+    });
+
+    engineeringRows?.addEventListener("input", (event) => {
+        const row = event.target.closest(".engineering-sheet-row");
+        if (row) renderEngineeringRow(row);
+    });
+
+    engineeringRows?.addEventListener("change", (event) => {
+        const row = event.target.closest(".engineering-sheet-row");
+        if (row) renderEngineeringRow(row);
+    });
+
+    engineeringRows?.addEventListener("click", (event) => {
+        const button = event.target.closest("[data-delete-engineering-row]");
+        if (!button) return;
+        button.closest(".engineering-sheet-row")?.remove();
+        reindexEngineeringRows();
+    });
+
+    [reportingMonth, reportingYear].forEach((field) => {
+        field?.addEventListener("change", renderEngineeringRows);
+        field?.addEventListener("input", renderEngineeringRows);
+    });
+
+    renderEngineeringRows();
+</script>
+{% endblock %}

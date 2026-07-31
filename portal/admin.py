@@ -10,8 +10,22 @@ from .models import (
     Document,
     DocumentCategory,
     Employee,
+    EngineeringActualFormat,
+    EngineeringComplexityGroup,
+    EngineeringComplexityCoefficient,
     EngineeringDirection,
+    EngineeringDocumentEntry,
+    EngineeringDocumentKind,
+    EngineeringDocumentKindPrice,
+    EngineeringEmployeePerformanceAverage,
+    EngineeringEmployeePerformanceCoefficient,
+    EngineeringFormatCoefficient,
     EngineeringPageContent,
+    EngineeringInflationRate,
+    EngineeringMonthlyCoefficient,
+    EngineeringNoveltyGroup,
+    EngineeringPerformanceCoefficient,
+    EngineeringSpecialCondition,
     Enterprise,
     Equipment,
     GalleryAlbum,
@@ -95,6 +109,139 @@ class EngineeringDirectionAdmin(admin.ModelAdmin):
     list_editable = ("sort_order", "is_visible")
     search_fields = ("title", "description")
     list_filter = ("is_visible",)
+
+
+class EngineeringReferenceAdmin(admin.ModelAdmin):
+    list_display = ("name", "weight", "sort_order", "is_active", "updated_at")
+    list_editable = ("weight", "sort_order", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name", "description")
+
+
+@admin.register(EngineeringDocumentKind)
+class EngineeringDocumentKindAdmin(EngineeringReferenceAdmin):
+    list_display = ("name", "weight", "collection_format", "sort_order", "is_active", "updated_at")
+    list_editable = ("weight", "collection_format", "sort_order", "is_active")
+    search_fields = ("name", "description", "collection_format")
+
+
+@admin.register(EngineeringActualFormat)
+class EngineeringActualFormatAdmin(EngineeringReferenceAdmin):
+    pass
+
+
+@admin.register(EngineeringNoveltyGroup)
+class EngineeringNoveltyGroupAdmin(EngineeringReferenceAdmin):
+    pass
+
+
+@admin.register(EngineeringComplexityGroup)
+class EngineeringComplexityGroupAdmin(EngineeringReferenceAdmin):
+    pass
+
+
+@admin.register(EngineeringSpecialCondition)
+class EngineeringSpecialConditionAdmin(admin.ModelAdmin):
+    list_display = ("name", "weight", "sort_order", "is_active", "updated_at")
+    list_editable = ("weight", "sort_order", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("name",)
+
+
+@admin.register(EngineeringFormatCoefficient)
+class EngineeringFormatCoefficientAdmin(admin.ModelAdmin):
+    list_display = ("collection_format", "actual_format", "coefficient", "updated_at")
+    list_filter = ("collection_format", "actual_format")
+    search_fields = ("collection_format", "actual_format")
+
+
+@admin.register(EngineeringDocumentKindPrice)
+class EngineeringDocumentKindPriceAdmin(admin.ModelAdmin):
+    list_display = ("document_kind", "price", "updated_at")
+    search_fields = ("document_kind__name",)
+
+
+@admin.register(EngineeringComplexityCoefficient)
+class EngineeringComplexityCoefficientAdmin(admin.ModelAdmin):
+    list_display = ("document_kind", "novelty_group", "complexity_group", "coefficient", "updated_at")
+    list_filter = ("document_kind", "novelty_group", "complexity_group")
+    search_fields = ("document_kind__name", "novelty_group__name", "complexity_group__name")
+
+
+@admin.register(EngineeringInflationRate)
+class EngineeringInflationRateAdmin(admin.ModelAdmin):
+    list_display = ("value", "start_date", "end_date", "is_active", "updated_at")
+    list_editable = ("end_date", "is_active")
+    list_filter = ("is_active", "start_date")
+    date_hierarchy = "start_date"
+
+
+@admin.register(EngineeringMonthlyCoefficient)
+class EngineeringMonthlyCoefficientAdmin(admin.ModelAdmin):
+    list_display = ("reporting_month", "reporting_year", "stage_coefficient", "inflation_rate", "updated_at")
+    list_filter = ("reporting_year", "reporting_month", "stage_coefficient")
+    search_fields = ("comment",)
+
+
+@admin.register(EngineeringPerformanceCoefficient)
+class EngineeringPerformanceCoefficientAdmin(admin.ModelAdmin):
+    list_display = ("code", "default_value", "is_active", "updated_at")
+    list_editable = ("default_value", "is_active")
+    list_filter = ("is_active",)
+    search_fields = ("code", "description")
+
+
+@admin.register(EngineeringEmployeePerformanceCoefficient)
+class EngineeringEmployeePerformanceCoefficientAdmin(admin.ModelAdmin):
+    list_display = ("employee", "coefficient", "reporting_month", "reporting_year", "value", "updated_at")
+    list_filter = ("reporting_year", "reporting_month", "coefficient")
+    search_fields = ("employee__full_name", "coefficient__code", "coefficient__description")
+
+
+@admin.register(EngineeringEmployeePerformanceAverage)
+class EngineeringEmployeePerformanceAverageAdmin(admin.ModelAdmin):
+    list_display = ("employee", "reporting_month", "reporting_year", "value", "updated_at")
+    list_filter = ("reporting_year", "reporting_month")
+    search_fields = ("employee__full_name",)
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(EngineeringDocumentEntry)
+class EngineeringDocumentEntryAdmin(admin.ModelAdmin):
+    list_display = (
+        "unique_identifier",
+        "drawing_designation",
+        "drawing_name",
+        "reporting_month",
+        "reporting_year",
+        "inflation_rate",
+        "calculated_total",
+        "entered_by",
+        "created_at",
+    )
+    list_filter = (
+        "reporting_year",
+        "reporting_month",
+        "document_kind",
+        "actual_format",
+        "novelty_group",
+        "complexity_group",
+        "special_condition",
+        "stage_coefficient",
+        "kl_quantity",
+        "entered_by",
+    )
+    search_fields = ("unique_identifier", "drawing_name", "drawing_designation", "entered_by__username")
+    readonly_fields = (
+        "collection_format",
+        "format_coefficient",
+        "special_condition_coefficient",
+        "document_kind_price",
+        "complexity_coefficient",
+        "calculated_total",
+        "created_at",
+        "updated_at",
+    )
 
 
 @admin.register(ServicePageContent)

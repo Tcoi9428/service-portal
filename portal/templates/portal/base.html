@@ -45,10 +45,10 @@
         </nav>
         <div class="account-nav">
             {% if request.user.is_authenticated %}
-                <div class="user-badge" title="{{ request.user.username }}">
+                <a class="user-badge" href="{% url 'portal:profile' %}" title="Личный кабинет: {{ request.user.username }}">
                     <span>{{ request.user.username|slice:":1"|upper }}</span>
                     <strong>{{ request.user.username }}</strong>
-                </div>
+                </a>
                 <form class="nav-logout" method="post" action="{% url 'portal:logout' %}">
                     {% csrf_token %}
                     <button type="submit">Выйти</button>
@@ -56,7 +56,6 @@
             {% else %}
                 <a href="{% url 'portal:login' %}">Войти</a>
             {% endif %}
-            <a class="admin-link" href="{% url 'admin:index' %}">Админка</a>
         </div>
     </header>
 

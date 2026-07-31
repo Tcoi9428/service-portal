@@ -1,0 +1,151 @@
+{% extends "portal/base.html" %}
+
+{% block title %}Настройка показателей эффективности - Инжиниринг{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <p class="eyebrow">Инженерно-конструкторский отдел</p>
+    <h1>Настройка показателей эффективности - Инжиниринг</h1>
+    <p>Управляйте коэффициентами периода и индивидуальными показателями сотрудников инженерного направления.</p>
+</section>
+
+<section class="content-band engineering-documents-layout">
+    <div class="engineering-tabs" role="tablist" aria-label="Разделы показателей эффективности">
+        <a class="engineering-tab {% if active_tab == 'period' %}is-active{% endif %}" href="?tab=period">Коэффициенты периода</a>
+        <a class="engineering-tab {% if active_tab == 'employees' %}is-active{% endif %}" href="?tab=employees">Коэффициенты сотрудников</a>
+    </div>
+
+    {% if active_tab == "employees" %}
+        <form class="engineering-performance-form" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="employee_coefficients">
+            <input type="hidden" name="active_tab" value="employees">
+
+            <div class="engineering-performance-toolbar">
+                <div>
+                    <label for="{{ performance_period_form.performance_month.id_for_label }}">{{ performance_period_form.performance_month.label }}</label>
+                    {{ performance_period_form.performance_month }}
+                </div>
+                <div>
+                    <label for="{{ performance_period_form.performance_year.id_for_label }}">{{ performance_period_form.performance_year.label }}</label>
+                    {{ performance_period_form.performance_year }}
+                </div>
+                <button class="button primary" type="submit">Сохранить показатели</button>
+            </div>
+
+            {% if performance_coefficients %}
+                <div class="engineering-performance-list" style="--performance-column-count: {{ performance_coefficients|length|add:1 }};">
+                    <div class="engineering-performance-head">
+                        <span>Сотрудник</span>
+                        {% for coefficient in performance_coefficients %}
+                            <span title="{{ coefficient.description }}">{{ coefficient.code }}</span>
+                        {% endfor %}
+                        <span>Средний коэффициент</span>
+                    </div>
+                    {% for row in employee_rows %}
+                        <div class="engineering-performance-row" data-performance-row>
+                            <strong>
+                                {{ row.employee.full_name }}
+                                <small>{{ row.employee.position }}</small>
+                            </strong>
+                            {% for item in row.values %}
+                                <label>
+                                    <span>{{ item.coefficient.code }}</span>
+                                    <input
+                                        class="control-input"
+                                        type="text"
+                                        inputmode="decimal"
+                                        name="{{ item.input_name }}"
+                                        value="{{ item.value }}"
+                                        data-performance-input
+                                    >
+                                </label>
+                            {% endfor %}
+                            <div class="engineering-performance-average">
+                                <span>Средний коэффициент</span>
+                                <strong data-performance-average>{{ row.average|floatformat:-2 }}</strong>
+                            </div>
+                        </div>
+                    {% empty %}
+                        <p class="muted">В инженерно-конструкторском отделе нет сотрудников для настройки.</p>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <p class="muted">Активные коэффициенты эффективности не настроены. Добавьте их в админке.</p>
+            {% endif %}
+        </form>
+    {% else %}
+        <form class="engineering-coefficient-form" method="post">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="period_coefficients">
+            <input type="hidden" name="active_tab" value="period">
+            <div>
+                <label for="{{ form.inflation_rate.id_for_label }}">{{ form.inflation_rate.label }}</label>
+                {{ form.inflation_rate }}
+            </div>
+            <div>
+                <label for="{{ form.stage_coefficient.id_for_label }}">{{ form.stage_coefficient.label }}</label>
+                {{ form.stage_coefficient }}
+            </div>
+            <div>
+                <label for="{{ form.reporting_month.id_for_label }}">{{ form.reporting_month.label }}</label>
+                {{ form.reporting_month }}
+            </div>
+            <div>
+                <label for="{{ form.reporting_year.id_for_label }}">{{ form.reporting_year.label }}</label>
+                {{ form.reporting_year }}
+            </div>
+            <div class="engineering-coefficient-comment">
+                <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }}</label>
+                {{ form.comment }}
+            </div>
+            <div class="engineering-coefficient-actions">
+                <button class="button primary" type="submit">Сохранить коэффициенты</button>
+            </div>
+        </form>
+
+        <article class="profile-panel profile-wide">
+            <h2>Последние настройки</h2>
+            <div class="table-list">
+                {% for item in coefficients %}
+                    <div class="table-row engineering-coefficient-log-row">
+                        <strong>{{ item.reporting_month|stringformat:"02d" }}.{{ item.reporting_year }}</strong>
+                        <span>{{ item.stage_coefficient|floatformat:-2 }}</span>
+                        <small>{{ item.inflation_rate|floatformat:-2 }}</small>
+                    </div>
+                {% empty %}
+                    <p class="muted">Коэффициенты пока не настроены.</p>
+                {% endfor %}
+            </div>
+        </article>
+    {% endif %}
+
+    <div class="runtime-actions">
+        <a class="button secondary" href="{% url 'portal:profile' %}">Назад в личный кабинет</a>
+        <a class="button secondary" href="{% url 'portal:engineering_documents' %}">Открыть журнал КД</a>
+    </div>
+</section>
+
+<script>
+    const parsePerformanceDecimal = (value) => Number.parseFloat((value || "").toString().replace(",", "."));
+    const displayPerformanceDecimal = (value) => Number.isFinite(value)
+        ? value.toLocaleString("ru-RU", { maximumFractionDigits: 2 })
+        : "-";
+
+    const updatePerformanceAverage = (row) => {
+        const values = Array.from(row.querySelectorAll("[data-performance-input]"))
+            .map((input) => parsePerformanceDecimal(input.value))
+            .filter((value) => Number.isFinite(value));
+        const average = values.length
+            ? values.reduce((total, value) => total + value, 0) / values.length
+            : NaN;
+        row.querySelector("[data-performance-average]").textContent = displayPerformanceDecimal(average);
+    };
+
+    document.querySelectorAll("[data-performance-row]").forEach((row) => {
+        row.addEventListener("input", () => updatePerformanceAverage(row));
+        row.addEventListener("change", () => updatePerformanceAverage(row));
+        updatePerformanceAverage(row);
+    });
+</script>
+{% endblock %}
